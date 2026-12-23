@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Portable StopMotion • Exposure desk</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101012;color:#f7f3e9;font:15px/1.5 system-ui;--sun:#ffc14f;--border:#373638;--dim:#b2afb2}
+main{max-width:1500px;margin:auto;padding:0 4vw 32px}
+header,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{padding:21px 0;border-bottom:1px solid var(--border)}.logo{font-size:20px;font-weight:800;letter-spacing:-.9px}.logo b,.gold{color:var(--sun)}.icon{width:23px;height:25px;border:3px solid var(--sun);border-radius:4px;box-shadow:-5px 4px #906e33;transform:rotate(9deg);margin:0 4px}
+.push{margin-left:auto}small,label,.tag{font:12px/1.5 monospace;letter-spacing:.7px;color:var(--dim)}
+button,a,input{border:1px solid #48474b;border-radius:8px;background:#242428;padding:11px 15px;color:inherit;font:600 14px system-ui;cursor:pointer;text-decoration:none}
+button:hover,a:hover,button.active{border-color:var(--sun);color:var(--sun)}.active{background:#392f1c}h1{font-size:clamp(28px,3.2vw,52px);line-height:1.06;margin:14px 0;letter-spacing:-1.8px;overflow-wrap:anywhere}h2{font-size:22px;margin:4px 0 12px;letter-spacing:-.6px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 326px;gap:30px;margin:30px 0}aside,.panel{background:#1a1a1d;border:1px solid var(--border);border-radius:16px;padding:20px}aside{align-self:start}
+p{font-size:14px;color:var(--dim);overflow-wrap:anywhere}.panel{margin-top:20px}video,img{display:block;width:100%;max-height:49vh;background:black;object-fit:contain;border-radius:8px;margin:12px 0}
+hr{border:0;border-top:1px solid var(--border);margin:20px 0}
+input{display:block;width:100%;margin-top:7px;background:#101013;cursor:text}#drag{cursor:grab;padding:19px 10px;border-radius:8px;background:var(--sun);color:#17130b;text-align:center;font-weight:750}#drag:active{cursor:grabbing}
+#buttons{display:flex;gap:6px;margin:16px 0}#buttons button{flex:1;padding:14px 4px}
+#rate{font:700 34px system-ui;color:var(--sun)}#sheet{display:grid;gap:3px;margin-top:16px;grid-template-columns:repeat(12,1fr)}
+.cell{font:13px monospace;border-radius:5px;padding:12px 0;text-align:center;background:#493d24;color:#ffc14f}.pose{background:var(--sun);color:#141417}.keep{background:#9bdbc3;color:#131622}
+progress{width:100%;accent-color:var(--sun)}#review{white-space:pre-wrap}.hidden,[hidden]{display:none!important}
+@media(max-width:880px){.grid{grid-template-columns:1fr;gap:18px}aside{grid-row:2}.panel{padding:12px}.cell{font-size:11px}#passes{grid-row:3}}
+[draggable=true]:is(#drag,#compareTask,#pairTask,#task,#resume){background:#78eddb;color:#062d27;border:1px dashed #164b43;cursor:grab}</style>
+<main><header><i class="icon"></i><div class="logo">Portable <b>StopMotion</b></div><small class="push" id="local">● LOCAL</small><button id="open">＋ Choose clip</button></header>
+<div class="grid"><section><small id="case"></small><h1 id="name">Exposure desk</h1><small id="spec"></small>
+<div class="panel"><div class="row"><b id="label">Source frame</b><small class="push">SILENT PREVIEW</small></div>
+<img id="poster" alt="First source frame"><video hidden loop muted playsinline controls id="compare"></video>
+<div id="links" class="row" hidden><a href="compare.mp4" download>Comparison MP4 ↓</a><a href="cuts.csv" download>Cut markers ↓</a></div></div>
+<div class="panel"><div class="row"><b>Exposure sheet</b><small class="push">SOURCE FRAME • ZERO BASED</small></div><div id="sheet"></div><p id="hint">Bright cells start a pose. Dark cells repeat it. Mint cells protect motion.</p></div>
+</section>
+<aside><small class="gold">01 / TIMING</small><h2>Set the rhythm</h2>
+<div id="buttons"><button data-mode="twos" class="active">On 2s</button><button data-mode="threes">On 3s</button><button data-mode="mixed">2 + 3</button></div>
+<span id="rate"></span> <small>POSES / SEC</small><p id="desc"></p>
+<label for="protect">PROTECT GESTURES</label><input id="protect" placeholder="e.g. 8-12,32-35" autocomplete="off">
+<p>Keep blinks and contact frames at full speed. Timing restarts after each range and detected cut.</p>
+<hr><div id="task"><div id="drag" draggable="true">⠿ &nbsp; Drag to Perplexity ↗</div><p>Drop into Local chat and send. The agent checks the clip and decides whether to render.</p></div>
+<small class="gold">02 / LOCAL SESSION</small><p id="status"></p><progress id="progress" max="1"></progress><p id="warn"></p></aside></div>
+<section id="passes"></section><p id="review"></p><hr><small>PRORES 422 HQ &nbsp; / &nbsp; PICTURE ONLY &nbsp; / &nbsp; HUMAN REVIEW REQUIRED</small>
+</main>
+<script>
+const $=id=>document.getElementById(id),text=(k,t)=>$(k).textContent=t
+let s,mode='twos',last='',valid=false
+function draw(){
+ if(!s)return
+ const steps={twos:[2],threes:[3],mixed:[2,3]}[mode]
+ const [num,den=1]=s.source.fps.split('/')
+ const fps=num/den, count=s.info?.frames||s.source.frames
+ text('rate',(fps*steps.length/steps.reduce((a,b)=>a+b)).toFixed(1))
+ text('desc',({twos:'Hold each pose for two frames.',threes:'Hold each pose for three frames.',mixed:'Alternate two and three frames.'})[mode]+' Nominal rate before resets.')
+ const keep=new Set(),v=$('protect').value.trim()
+ valid=true
+ if(v)for(const piece of v.split(',')){
+  let m=piece.match(/^(\d+)-(\d+)$/)
+  if(!m||+m[1]>+m[2]||+m[2]>=(count||600)){valid=false;break}
+  for(let i=+m[1];i<=+m[2];i++)keep.add(i)
+ }
+ text('warn',valid?'':'Enter valid inclusive ranges, e.g. 8-12,16-18.')
+ $('drag').draggable=valid
+ $('sheet').replaceChildren()
+ let left=0,idx=0,pose=0
+ for(let i=0;i<Math.min(24,count||24);i++){
+  if(keep.has(i)||keep.has(i-1)||s.info?.cut_candidates.includes(i))left=idx=0
+  if(!left){pose=i;left=keep.has(i)?1:steps[idx++%steps.length]}
+  let cell=document.createElement('span');cell.className='cell '+(keep.has(i)?'keep':i===pose?'pose':'')
+  cell.textContent=pose;cell.title='Output '+i+' from frame '+pose;$('sheet').append(cell);left--
+ }
+}
+$('protect').oninput=draw
+for(let el of document.querySelectorAll('[data-mode]'))el.onclick=()=>{mode=el.dataset.mode;for(let b of el.parentElement.children)b.classList.toggle('active',b===el);draw()}
+$('drag').ondragstart=e=>{
+ if(!valid||!s)return e.preventDefault()
+ e.dataTransfer.setData('text/plain',s.prompt+' Requested render settings are '+mode+' '+($('protect').value.trim()||'-')+'.');e.dataTransfer.effectAllowed='copy'
+}
+$('open').onclick=async()=>{try{$('open').disabled=true;let m=await(await fetch('single',{method:'POST'})).json();if(m.error)alert(m.error)}finally{$('open').disabled=false}}
+function update(d){
+ if(s&&s.case!==d.case){location.reload();return}
+ if(!s&&!d.info)$('poster').src='0.jpg'
+ s=d;let m=d.source;text('case','EXPOSURE DESK   /   '+s.case);text('name',m.name)
+ text('spec',m.w+' × '+m.h+'    /    '+m.fps+' FPS    /    '+(s.info?.frames||m.frames||'—')+' FRAMES')
+ text('status',d.status);$('progress').value=d.progress;$('task').hidden=!!s.review;text('review',s.review||'')
+ draw()
+ if(s.info&&$('compare').hidden){
+   $('poster').hidden=true;$('compare').hidden=$('links').hidden=false;$('compare').src='compare.webm'
+   text('label','Original / On 2s / On 3s')
+ }
+ for(let v of d.versions){
+   if($(v.version))continue
+   const panel=document.createElement('div');panel.className='panel';panel.id=v.version
+   panel.innerHTML='<div class="row"><b></b><small class="push"></small></div><video loop muted playsinline controls preload="metadata"></video><div class="row"><a>ProRes HQ ↓</a><a>Exposure CSV ↓</a></div>'
+   panel.querySelector('b').textContent=({twos:'On 2s',threes:'On 3s',mixed:'Mixed'})[v.mode]+'   /   '+v.groups+' exposure groups'
+   panel.querySelector('small').textContent=v.checked+' FRAMES CHECKED    /    '+v.version
+   panel.querySelector('video').src=v.version+'/preview.webm'
+   panel.querySelectorAll('a').forEach((a,i)=>a.href=v.version+(i?'/exposure.csv':'/timed.mov'));$('passes').prepend(panel)
+ }
+}
+async function poll(){try{let res=await fetch('state');let json=await res.text();if(json!==last){update(JSON.parse(json));last=json}text('local','● LOCAL')}catch{ text('local','○ RECONNECTING')}setTimeout(poll,1100)}poll()
+</script></html>

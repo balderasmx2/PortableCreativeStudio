@@ -1,0 +1,5 @@
+#!/bin/bash
+set -eu
+cd -- "$(dirname "$0")"
+if [[ ${2-} == pair ]]; then exec ../../.venv/bin/python -B agent.py "$@"; fi
+exec /usr/bin/python3 -I -S -B agent.py "$@"

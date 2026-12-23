@@ -1,0 +1,103 @@
+# Portable Creative Studio
+
+Local shot development for video editors, built by Gilberto Balderas. Block a camera move, test a new setting around a performance, compare lighting, shape motion and finish a shot. Perplexity Portable Computer Local directs tool calls and records a recommendation. An editor makes the final decision.
+
+## Try it on Linux
+
+Use a Linux desktop with Firefox, Zenity, FFmpeg and ffprobe in /usr/bin, Python 3.11 or later with Pillow in /usr/bin/python3, and Python venv support. FFmpeg needs H.264, VP9 and ProRes encoders. The 3D stage requires WebGL 2. On Ubuntu 24.04 the system packages include python3-pil, python3-venv, ffmpeg and zenity. Use a trusted local folder with write access. Unzip first.
+
+    chmod +x go setup.sh check.sh modules/*/go
+    ./setup.sh
+    ./go desk
+
+Setup installs OpenCV, NumPy and Pillow into a project-only environment from binary wheels. This step uses the package index unless an offline wheel directory is configured. No installer changes GPU drivers or downloads model weights. If a compatible Python already has NumPy and OpenCV, an offline alternative is:
+
+    python3 -m venv --system-site-packages --without-pip .venv
+    .venv/bin/python -B -c 'import numpy, cv2'
+    ./go desk
+
+Keep the terminal open. The service prints a private loopback URL and opens Firefox. Each finishing tool opens a separate tab. Return to the main tab to pick another output. Stop the service with Ctrl+C when no renders are active. Do not share session URLs.
+
+## Start with the lighting demo
+
+1. Click **Try lighting demo**. Studio builds a 48-frame illustrated shot, matte, background and Night baseline on the workstation. No user footage is needed.
+2. Drag the mint task to Perplexity Portable Computer in Local mode, then send. Keep external services off. A local workspace permission may be requested. The model is supplied by the desktop app.
+3. The agent decides whether a measured shadow risk warrants another render. It can retain the prior look. If it requests protection, Python and FFmpeg produce a separate version and verify frame count, timing and the unchanged background before encoding.
+4. Compare Locked, Night and Protected. Inspect dark detail and the moving boundary. The evidence is numerical. The agent does not certify realism.
+5. Return to Studio and choose a checked export from **Start with**. Open Lens Lab, Motion or Stop Motion. A changed file is rejected if its digest no longer matches. The demo buttons always create a sample.
+
+The private Cars walkthrough used separate supplied footage. Its recorded second pass on Dell Pro Precision with NVIDIA GB10 ran from brief to recommendation in 54.1 seconds, including 30.2 seconds to render and verify 86 frames. These timings exclude intake and the initial grade. The generated example is a different shot and has no predetermined result.
+
+## Tools and outputs
+
+| Desk | Input | Operations | Result |
+| --- | --- | --- | --- |
+| 3D blocking | Set dimensions, camera, marks | Plan camera travel, lens and stage coverage | Editable plan, camera notes, clean view |
+| Passage | Built-in plan | Compare two procedural worlds and measure subject contrast | Two looks, plate, guide matte, synchronized wipe |
+| Compare & composite | Plate, one or two matched versions, optional matte | Frame pairing, protected composite, edge checks | Review proxy, measurements, silent MP4s with a matte |
+| Night lighting | Reviewed composite and original inputs | Subject tint, brightness and shadow protection | Silent SDR copies, frame measurements, separate decisions |
+| Lens Lab | SDR clip, optional mask in the desk | Control aperture, focus, grain, edge softness, vignette and shake under studio locks | Two previews and selected full-size MP4 with timing checks |
+| Motion | Short clip, optional reference | Cadence analysis, optical flow, stabilization, handheld motion, camera transfer and conform | Render, frame map, evidence and review |
+| Stop Motion | Progressive constant-rate shot | Hold on twos, threes or mixed exposures, protect ranges and reset at cuts | Picture-only ProRes, exposure CSV and comparison |
+
+## Finishing workflow
+
+Use **Try demo** on any card. The source picker uses Zenity. Preview generation can take time. Drag a task from the selected desk to Local for its specific agent workflow. Lens Lab and Motion use the shared .venv. The hub, lighting engine and Stop Motion use system Python. Results live under runs/ or modules/TOOL/runs/. A finished export appears on refresh after its checks pass. Keep original audio for silent outputs. Confirm sync, color and edge quality before delivery.
+
+- Lens Lab starts with a manual focus ellipse unless the sample includes a matte. Compare finishes before native export. The optical effects are approximations, not calibrated lens simulation.
+- Motion can use the included CPU flow path. RIFE is optional and requires a separate compatible Practical-RIFE installation with weights, PyTorch and CUDA. Set RIFE_HOME to its trusted directory. Never load untrusted external code or weights. RIFE is not required for the built-in demo.
+- Stop Motion protects inclusive zero-based ranges such as 20-25. It holds poses at the original rate and checks output frame count and timecode. Keep a separate audio track.
+
+## Verification and privacy
+
+Run ./check.sh for the test suites. Run .venv/bin/python -B modules/motion/exercise.py for generated camera, alignment and audio checks. Tests generate local fixtures and may add sample exports to the list. Tested on Linux ARM64 with existing Python packages. A fresh wheel download, alternative operating systems and every codec combination have not been tested.
+
+Use trusted local files. The tools write new cases and keep inputs read-only. Cases can contain private source paths, media, cached copies, checksums, agent notes and logs. Keep these folders private. No outgoing uploads are part of the workflow. Review decisions never grant clearance. Apache-2.0 applies to the project code. See NOTICE and vendor/LICENSE for third-party notices.
+
+## Passage · One performance, two worlds
+
+Choose Passage demo in the main desk. Linux, Python 3.11+ with Pillow, FFmpeg (libx264 and libvpx-vp9), ffprobe and a browser with WebM playback are required. The launcher uses /usr/bin/python3. Leave the server running. A new take generates six seconds of original procedural animation in a new runs directory. Reopen a take by adding passage.html#st-ID to the current server URL. Keep the generated files private.
+
+1. Play and drag the wipe between the gray stage and the selected landscape. Compare worlds uses one stacked stream so all three images share the same playhead.
+2. Drag the mint task into Perplexity Portable Computer Local and press Send. Keep cloud tools off. The agent checks the camera plan and measured edge contrast in its chosen order, then recommends a look. Its recommendation appears here automatically. A local folder permission may be requested. You can export either version.
+3. To change the shot, open 3D blocking. Adjust the lens, travel or actor position and choose Render Passage from this plan. This is a 2D approximation of the plan. It uses actor lateral position and depth, camera height, aim, lens, dolly and travel. It does not project the complete 3D scene. Yaw, light and props stay in the plan. Check for sliding, cropping and contact. The actor moves as an illustrated puppet, not a captured human.
+4. Download the silent MP4, guide matte, camera report and JSON. The prompt is for optional external use. No remote service is called. Exact RGB checks compare fully opaque pixels before lossy encoding. Edge contrast measures horizontal brightness differences on one side of the silhouette. The CLI sees numbers and text only.
+
+Test with `/usr/bin/python3 -EsB -m unittest test_remix`. Local trace files include measured evidence, camera configuration and the recorded recommendation. A CLI trace alone cannot authenticate the agent. Passage is a built-in demo. Live action and supplied mattes use Compare & composite.
+
+## Stage
+
+Choose 3D blocking to open the offline Three.js stage in Firefox. WebGL 2 required. The example uses four pairs of editable depth marks, measured along the stage axis from the camera origin. Set the actual distances on set. Objects move independently of the marks. Adjust A and B, play the six-second move, check the camera monitor, then use Clean plate to hide the actor and marks. This is a previs guide with a 36 mm gate and a simplified key light. The PNG is a virtual view.
+
+Save for Post Supervisor writes blocking.json, camera-report.md and events.jsonl inside a fresh runs/st-* directory. The separate Export plan button downloads editable JSON only. To review, drag the saved task into Perplexity Local and send. The local agent can choose coverage and lighting checks, then record one advisory review. No clearance. In Post Supervisor use Greybox → Import latest blocking and confirm the shot ID before rendering.
+
+./go example reproduces the default plan without a browser. ./go st-ID returns the brief. Keep the local Three.js license with this distribution.
+
+VFX review opens the latest local Post Supervisor viewer. Start Post Supervisor first, then verify the case and pair.
+
+Shot tools opens the local Post Supervisor finishing workspace. Launch the desired Post case first. Inspect the active case before selecting a clip.
+
+Color match opens the latest local Post Supervisor desk. Start `./go color-demo` in PortablePostSupervisor first.
+
+## Import footage
+
+Launch ./go desk and choose Import plate & matte. Select a trusted local folder using Zenity. Choose a plate and version A, optionally B and a grayscale subject matte. White keeps the original subject, black uses the incoming picture. Without a matte this is a frame-index comparison only. No optical alignment, grade conversion or retiming. A matching frame count does not establish sync.
+
+Use Python 3.11+ with Pillow, FFmpeg and ffprobe. Supported inputs are zero-start, square-pixel, constant-rate 16:9 SDR MOV, MP4, MXF, WebM or MKV with matching frame count and frame rate. Maximum 2400 frames, 4096 × 2160 per input and 1.5 billion plate pixels across the take for compositing. Verify color tags yourself. Outputs are silent 8-bit H.264 viewing copies at plate size. RGB equality only covers fully white mask samples before encoding. Check spill, motion, contact and edges on the original. The synced viewer uses a 960 × 540 proxy per track. The browser loads the proxy into memory.
+
+Keep the drive mounted until verification finishes. Then drag the review button into Perplexity Local. The CLI uses saved measurements only. Reopen with takes.html#tk-ID under the active server URL. Test using /usr/bin/python3 -EsB -m unittest test_takes.
+
+### Night lighting
+After Perplexity suggests a masked version, open **Try night lighting**. Select the same source folder. Studio checks the original hashes and builds a separate silent SDR MP4 and a synchronized wipe. The original version stays available under Locked. The night grade modifies the foreground and feathered boundary, using a blurred color field from the incoming shot. It preserves frame indices and checks alpha-zero RGB before encoding. It cannot reconstruct reflections or cast shadows.
+
+Drag the night task into Perplexity Local. The agent can use `./go CASE night brief`, `night inspect FRAME`, then `night choose locked|night|hold "English reason"` with the same executable and case ID. Decisions are recorded separately from the initial look choice. Inspect dark detail, edge spill and lighting changes at full resolution before using the result.
+
+### Shadow protection · second review
+After the Night recommendation, select **Try shadow protection**. Perplexity Local can request the trial with `./go CASE relight protect` after `./go CASE relight brief`. Studio asks the editor for the original folder if a render is needed. A prepared trial opens immediately. Drag the mint button into Local chat and send. The agent uses `relight inspect FRAME` for both cues before `relight choose locked|night|protected|hold "reason"`. The second decision stays separate from the first.
+
+Protected retains original subject RGB up to luma 10, blending smoothly into Night at 64. The display compares Locked, Night and Protected in sync. Wipe shows Night on the left and Protected on the right. Lift shadows affects playback only. The near-black measure counts luma codes 0–5 on fully opaque subject pixels before encoding. Check texture, edge motion and reflections by eye. The export is silent.
+
+### One-drag second pass
+For new footage, keep the import desk running and enable **Keep private copies** before rendering Night. This opt-in step stores three verified media copies in the private case (plate, chosen look, matte). They remain on disk with the case. After the Night review open **Try shadow protection** and drag the mint button into Perplexity Local once. No USB access is needed by the agent for the cached pass.
+
+The agent assesses the prior measurements. With local inputs, `relight protect` waits for the separate render and verification. Repeated calls return the existing result. The agent inspects both cues before recording its recommendation. It can use `relight skip "reason"` to keep the earlier review without rendering. The desk displays the progress and outcome. Without cached sources the request requires editor input. Local workspace permission may still be requested. No automatic approval.

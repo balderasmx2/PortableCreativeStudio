@@ -1,0 +1,78 @@
+{
+  "schema": "portable-stage/1",
+  "shot": "ATRIUM_010",
+  "meters": [
+    1.5,
+    3,
+    5,
+    8
+  ],
+  "objects": [
+    {
+      "label": "Actor",
+      "a": [
+        -0.28,
+        3,
+        15
+      ],
+      "b": [
+        0.55,
+        3.6,
+        -35
+      ]
+    },
+    {
+      "label": "Bench",
+      "a": [
+        -1.15,
+        5,
+        10
+      ],
+      "b": [
+        -1.15,
+        5,
+        10
+      ]
+    },
+    {
+      "label": "Plant",
+      "a": [
+        1.6,
+        5.9,
+        -20
+      ],
+      "b": [
+        1.6,
+        5.9,
+        -20
+      ]
+    },
+    {
+      "label": "Crate",
+      "a": [
+        0.92,
+        1.5,
+        20
+      ],
+      "b": [
+        0.92,
+        1.5,
+        20
+      ]
+    }
+  ],
+  "camera": {
+    "lens": 28,
+    "height": 1.38,
+    "travel": 0.25,
+    "dolly": 0.3,
+    "target": 0.9
+  },
+  "light": {
+    "direction": -35,
+    "elevation": 42,
+    "kelvin": 5000,
+    "stops": 0,
+    "source": "Softbox"
+  }
+}

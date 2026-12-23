@@ -1,0 +1,50 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Night lighting · Portable Creative Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1580px;padding:0 4vw 60px;background:#0d1016;color:#f6f4f2;font:15px/1.47 system-ui;--line:#2c343f;--gold:#ffbd78}header,nav,.row,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header,footer,.spread{justify-content:space-between}header{padding:19px 0;border-bottom:1px solid var(--line);font-size:18px;letter-spacing:-.5px}a,button{font:600 14px system-ui;cursor:pointer;color:inherit;background:#1d2530;padding:10px 14px;border:1px solid #384250;border-radius:7px;text-decoration:none}a:hover,button:hover,button[aria-pressed=true]{color:var(--gold);border-color:var(--gold)}button:disabled{opacity:.5;cursor:wait}strong,b{font-weight:630}i{color:var(--gold);font-style:normal}small,output{font:12px/1.55 monospace;color:#a5b4c5;letter-spacing:.04em}h1{font-size:clamp(32px,3.4vw,56px);line-height:1.12;letter-spacing:-.052em;margin:7px 0}h2{font-size:20px;letter-spacing:-.6px;margin:8px 0}p{color:#bbc6d4;margin:6px 0 15px}main{margin:28px 0 18px}section{display:grid;grid-template-columns:minmax(0,1fr) 326px;gap:20px}aside,article{border:1px solid var(--line);border-radius:14px;background:#141922;overflow:hidden;min-width:0}aside{padding:21px}figure{position:relative;margin:0;overflow:hidden;aspect-ratio:16/9;background:#0a1018}canvas{display:block;width:100%;height:100%}#wipe{opacity:0;position:absolute;inset:0;width:100%;height:100%;margin:0;cursor:ew-resize}figure:focus-within{outline:2px solid white;outline-offset:-2px}.pad{padding:12px 16px}input{accent-color:var(--gold);min-width:60px;flex:1}button.gold,a.gold{background:var(--gold);border-color:var(--gold);color:#241509}#send{width:100%;padding:16px;cursor:grab}hr{border:0;border-top:1px solid var(--line);margin:18px 0}.look{width:100%;display:flex;gap:12px;align-items:center;text-align:left;margin-top:9px;padding:8px}.look img{width:85px;border-radius:4px}.look small{display:block;font-size:11px;margin-top:4px}#readout{font-size:13px;margin:12px 0}#proof{color:#90e8cb}#result{white-space:pre-wrap;overflow-wrap:anywhere;color:#fcdbb1}footer{margin:22px 0}details{padding:12px 0;border-top:1px solid var(--line)}summary{cursor:pointer}#error{color:#ffc2a6}progress{width:100%;accent-color:var(--gold)}[hidden]{display:none!important}.tools a{display:inline-block;margin:4px}#load{padding:42px 0}#load h2{font-size:32px}#load p{max-width:560px}@media(max-width:960px){section{grid-template-columns:1fr}header nav a,.pad button{font-size:12px;padding:8px}aside{padding:15px}}
+#scores{margin:12px 0}.track{height:6px;border-radius:4px;background:#344153;overflow:hidden;margin:4px 0 9px}.track div{height:100%;background:#85d8dd}#scores .row{font-size:13px}#review button{width:100%;margin:4px 0}#review p{font-size:14px;margin-bottom:9px}#review details{margin-top:12px}#review small{letter-spacing:0}
+button[draggable=true]:is(#send,#agent){background:#78eddb;color:#04251f;border:1px dashed #164b43;outline:2px solid #78eddb;outline-offset:1px;cursor:grab;margin:5px 0 10px;font-weight:750}
+button[draggable=true]:is(#send,#agent):hover{background:#a3fff0}
+button[draggable=true]:is(#send,#agent):active{cursor:grabbing}
+button[draggable=true]:is(#send,#agent):focus-visible{outline:3px solid white;outline-offset:4px}
+#metrics{width:100%;font-size:14px;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#metrics td,#metrics th{padding:9px 3px;border-bottom:1px solid var(--line);text-align:right}
+#metrics :first-child{text-align:left}
+#metrics tr:last-child td{color:#78eddb}
+#trial{display:block;text-align:center;border:1px solid #78eddb;padding:12px;border-radius:8px;margin-top:14px;color:#78eddb}
+#load button{max-width:440px}
+#options{flex-wrap:wrap}
+#plan{padding:22px;background:#171f2b;border-radius:12px;border:1px solid var(--line)}
+#plan video{position:static;width:100%;height:auto;display:block}
+#plan figure{overflow:hidden;aspect-ratio:16/9;margin:0}
+#plan h2{margin-top:8px}
+#plan small{color:#8de9da}
+#plan progress{accent-color:#78eddb}
+#plan #handoff{margin-top:16px}
+#plan #handoff h2{font-size:20px}
+#load label{display:block;margin:18px 0}
+#load input{min-width:0}
+</style>
+<style>
+select{background:#202936;color:white;border:1px solid var(--line);padding:12px;border-radius:7px;width:100%;font:14px system-ui;margin:6px 0 16px}
+#fields{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:4px 20px}#form{padding:24px;max-width:960px;margin:30px auto}#panel button{font-size:13px;padding:9px}#choices button{flex:1}#sources{overflow-wrap:anywhere;font-size:14px}#sources b{color:var(--gold)}#seek{max-width:100%}#image{background:#05080b}
+#cuts{background:#243444;border-radius:8px;padding:13px;margin-top:16px}#cuts p{font-size:14px}#proof{overflow-wrap:anywhere}#alert{color:var(--gold)}
+</style>
+<header><a href="./">← Studio</a><strong><i>◈</i> &nbsp; Portable Creative Studio</strong><nav><small>● LOCAL</small><a id="back">← Compare versions</a></nav></header>
+<main><small id="spec">LIGHTING STUDY</small><h1 id="headline">Night lighting</h1><p id="description">Keep the same motion. Adjust the subject’s brightness and tint using the surrounding scene. Reflections and shadows are not rebuilt.</p></main>
+<p id="error" role="alert"></p><div id="load"><h2 id="phase">Opening shot…</h2><label hidden id="cacheLabel"><input type="checkbox" id="cache"> Keep private copies of the plate, selected look and matte in this case for offline shadow trials.</label><button hidden class="gold" id="build">Choose original folder &amp; render</button></div>
+<section id="plan" hidden>
+<div><figure><video muted loop playsinline id="baseline"></video></figure>
+<footer><small id="prior"></small><button id="swap">Show Night</button></footer></div>
+<aside><small>PERPLEXITY LOCAL &nbsp; / &nbsp; SECOND PASS</small><h2 id="job"></h2>
+<progress id="meter" hidden></progress><p id="evidence"></p><div id="slot"></div><p id="outcome" aria-live="polite"></p></aside></section>
+<section hidden id="desk"><div><article>
+<div class="row pad spread"><small id="mode">LOCKED / NIGHT</small><nav id="options"><button id="locked">Locked</button><button id="split">Wipe</button><button id="night">Night</button><button id="protected" hidden>Protected</button></nav></div>
+<figure><canvas id="image" width="960" height="540"></canvas><input id="wipe" type="range" aria-label="Wipe" min="0" max="100" value="75"></figure>
+<div class="row pad"><button id="play">Play</button><button id="slow" aria-pressed="false">¼ speed</button><button id="lift" aria-pressed="false">Lift shadows</button><button id="prev">−1</button><button id="next">+1</button><input id="seek" aria-label="Frame" type="range" min="0" value="0"><output id="frame"></output></div></article>
+<small id="liftTip" hidden>Shadow lift active · Preview only · Both versions brightened for inspection</small><footer><small>Silent review proxy · Check full resolution before use</small><a class="gold" download id="download">Download night MP4 ↓</a></footer>
+<details><summary>How we checked the background</summary><p id="proof"></p><a id="measure" download>Frame measurements ↓</a></details></div>
+<aside><small id="subjectTag">01 &nbsp; / &nbsp; SUBJECT</small><h2>What changed?</h2><table hidden id="metrics"><thead><tr><th>Look</th><th>Brightness</th><th>Near black</th></tr></thead><tbody id="values"></tbody></table><p id="levels"></p><div id="cuts"><small>REVIEW POINTS</small><p id="risk"></p><div class="row"><button id="dark"></button><button id="edge"></button></div></div>
+<hr><small id="agentTag">02 &nbsp; / &nbsp; PERPLEXITY LOCAL</small><div id="handoff"><h2 id="question">Which version holds up?</h2><p id="instructions">Drag the mint button into Perplexity Local chat and press Send. The agent checks the measurements for lost shadow detail.</p><button id="send" draggable="true" class="gold">⠿ &nbsp; Drag to Perplexity ↗</button><small id="tip" role="status"></small></div>
+<div id="review" hidden aria-live="polite"><small style="color:#78eddb">✓ RECOMMENDATION SAVED</small><h2 id="choice"></h2><p id="cue"></p><details><summary>Read the agent’s notes</summary><p id="result"></p></details><a id="trial" hidden>Try shadow protection →</a></div><hr><small>Human review required</small></aside></section>
+<script src="night.js"></script></html>
