@@ -65,15 +65,19 @@ Choose Passage demo in the main desk. Linux, Python 3.11+ with Pillow, FFmpeg (l
 
 Test with `/usr/bin/python3 -EsB -m unittest test_remix`. Local trace files include measured evidence, camera configuration and the recorded recommendation. A CLI trace alone cannot authenticate the agent. Passage is a built-in demo. Live action and supplied mattes use Compare & composite.
 
-## AI Cinematographer
+## AI Shot Designer
 
-1. Open **3D Blocking**. Stage your action and select **Plan three cameras** below the viewer. Save the resulting private browser link to reopen this camera session while the service is running.
+1. Open **3D Blocking**. Stage your action. Type a camera direction under **AI Shot Designer** or select **Slow arc**, **Push in** or **Reveal the set**. Select **Plan three cameras**. A blank direction opens the original AI Cinematographer framing study. Save the resulting private browser link to reopen this camera session while the service is running.
 2. Drag **Drag camera task to Perplexity** into Local and press Send. Leave the tab open. The agent reads the saved plan, proposes three sets of lens, height, aim, lateral track and dolly values, then weighs the measurements. It can recommend a camera or hold the shot for review.
-3. Scrub the synchronized Three.js previews. **Inspect** jumps to a risk or headroom cue. **Apply** puts a camera on the main stage. **Restore original** restores the saved camera. Export the plan to keep edits. Editing the set detaches the old review. Production prompts are downloadable text for a separate generator.
+3. Click **Compare motion** to play the three views together or scrub the synchronized Three.js previews. **Inspect** jumps to a risk or headroom cue. **Apply** puts a camera on the main stage. **Restore original** restores the saved camera. Export the plan to keep edits. Editing the set detaches the old review. Production prompts are downloadable text for a separate generator.
+
+With a direction, Perplexity interprets the text and submits three camera paths through `cine design`. Studio measures each proposal against the same geometry. The agent judges creative fit. Arc angles are relative to the initial actor mark with positive rotation to camera right. Track and dolly add linear offsets. Easing changes the camera timing only. Actor aim can center a stationary subject while Actor Lock is enabled. The offset metric measures the actor axis at aim height relative to horizontal center, as a percentage of frame width.
+
+Use **Export plan** to preserve the exact path. Post Supervisor receives only the base camera fields. Passage approximates the 3D move with 2D parallax. Review trajectories in 3D Blocking. The six-second comparison may skip preview frames on slower computers.
 
 All 144 frames use a 36 mm gate and zero-based numbering. Signed margins sample proxy landmarks. Negative values indicate potential cropping. Prop boxes can overstate obstruction and body yaw only approximates gaze. Inspect the actual action and eyeline. No approval is automatic. Original plans, recommendations and event logs remain local.
 
-For a reproducible fixture run `/usr/bin/python3 -B -m unittest test_cine`. For a live case run `./go CASE cine brief` and follow the returned schema. Every camera proposal must differ from the original and from the other two. Creating a new session preserves the previous record.
+For a reproducible fixture run `/usr/bin/python3 -B -m unittest test_cine test_designer`. For a live case run `./go CASE cine brief` and follow the returned schema. Every camera proposal must differ from the original and from the other two. Creating a new session preserves the previous record.
 
 ## Stage
 

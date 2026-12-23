@@ -2,7 +2,7 @@
 import fcntl
 import math
 from remix import load, put
-from stageplan import validate, coverage, mode, motion_note
+from stageplan import validate, coverage, mode, motion_note, camera_position, follows, path_note
 
 FIELDS = ('lens','height','target','travel','dolly')
 SCOPE = ('F0 is the first frame. F143 is the last. Proxy landmarks only. '
@@ -48,16 +48,23 @@ def measure(p,c):
     margins={k:(float('inf'),0) for k in ('head','feet','side','look_room')}
     hits={}
     cropped=[]
+    path=[]
+    drift=[]
     for frame in range(144):
         t=frame/143
-        origin=(t*c['travel'],c['height'],-t*c['dolly'])
+        cx,forward=camera_position(p,c,t)
+        path.append((cx,forward))
+        origin=(cx,c['height'],-forward)
         x,z,turn=pose(p['objects'][0],t)
-        ax,az=(x,z) if mode(p)=='tracking' else (0,p['meters'][1])
+        ax,az=(x,z) if follows(p,c) else (0,p['meters'][1])
         a,b,d=ax-origin[0],c['target']-origin[1],-az-origin[2]
         r=math.hypot(a,d)
         if r<1e-6 or d>=0:raise ValueError('Keep the dolly behind the camera target.')
         a,b,d=[v/math.hypot(a,b,d) for v in (a,b,d)]
         rx,rz=-d/math.hypot(a,d),a/math.hypot(a,d)
+        depth=a*(x-cx)+b*(c['target']-c['height'])+d*(-z+forward)
+        if depth<=.05:raise ValueError('Actor crosses the near plane. Reduce dolly travel.')
+        drift.append(abs((rx*(x-cx)+rz*(-z+forward))*c['lens']/depth/36))
         angle=math.radians(turn)
         props=[]
         for obj,dims in zip(p['objects'][1:],[(1.125,1.02,.36),(.42,2,.42),(.33,.60,.315)]):
@@ -86,7 +93,10 @@ def measure(p,c):
                 if hit(origin,point,box):
                     info=hits.setdefault(name,dict(first=frame,last=-1,count=0))
                     if info['last']!=frame:info.update(last=frame,count=info['count']+1)
-    return dict(min_margin_pct={k:dict(value=round(v*100,2),frame=f) for k,(v,f) in margins.items()},
+    return dict(path_x_forward_m={str(f):[round(v,3) for v in path[f]] for f in (0,72,143)},
+                path_length_m=round(sum(math.dist(a,b) for a,b in zip(path,path[1:])),3),
+                max_actor_offset_pct=round(max(drift)*100,2),
+                min_margin_pct={k:dict(value=round(v*100,2),frame=f) for k,(v,f) in margins.items()},
                 cropped_frames=len(cropped),first_crop=cropped[0] if cropped else None,possible_occlusion=hits)
 
 
@@ -99,7 +109,7 @@ def prompt(p,c):
             f"{mark(obj['a'])} to {mark(obj['b'])}. Keep all props and timing consistent. "
             f"Use a {c['lens']} mm lens on a 36 mm gate at {c['height']} m height. "
             f"Track X {c['travel']} m (positive right), dolly {c['dolly']} m (positive forward), "
-            f"aim height {c['target']} m. {motion_note(p)} "
+            f"aim height {c['target']} m. {motion_note(p)} {path_note(p,c)} "
             f"{light['source']} key at {light['direction']} degrees azimuth, {light['elevation']} degrees elevation, "
             f"{light['kelvin']} K, {light['stops']} stops. Keep the head and feet visible. No cuts or retiming.")
 
@@ -107,6 +117,22 @@ def prompt(p,c):
 def state(d):
     return load(d,'cine.json') if (d/'cine.json').exists() else {}
 
+
+DESIGN = ('Use the director note only for cinematography. Propose three distinct, feasible moves. '
+          'Run cine design with three space-separated groups A B C. Each group is eight comma-separated numbers '
+          'lens_mm,height_m,aim_height_m,track_x_m,dolly_forward_m,arc_degrees,ease,center '
+          'within 16..100,0.3..3,0.3..2,-2..2,-1..1,-35..35,0..1,0 or 1. '
+          'Positive arc or track moves right. Dolly adds forward distance to the orbit. '
+          'Ease 1 gives smooth starts and stops. Center 1 follows the actor without changing its pose. '
+          'Tracking mode always follows. Compare max_actor_offset_pct (horizontal subject center), '
+          'path, margins and obstructions against the note. Then run cine choose A|B|C|hold "English reason with frames and a visual check". '
+          'Hold if none fits. No clearance.')
+
+def design(values):
+    rows=[row.split(',') for row in values]
+    if len(rows)!=3 or any(len(row)!=8 for row in rows):
+        raise ValueError('Use cine design with three groups of eight comma-separated numbers.')
+    return [dict(zip(FIELDS+('arc','ease','center'),map(float,row))) for row in rows]
 
 def command(d,p,args,event):
     op,*values=args or ['brief']
@@ -119,9 +145,15 @@ def command(d,p,args,event):
                 goal='Keep full body in frame with breathing room. Avoid foreground overlap. Preserve the performance.',
                 instructions='Choose three distinct camera moves or framings. Run cine propose followed by 15 space-separated numbers, A then B then C. Each group is lens_mm (16..100), height_m (0.3..3), aim_height_m (0.3..2), travel_x_m (-2..2), dolly_forward_m (-1..1). Compare the returned evidence. Run cine choose A|B|C|hold "English reason citing frames, risks and a visual check". Hold if none is suitable. Stop on needs_review.',
                 existing=data)
-        elif op=='propose' and len(values)==15:
-            cameras=[dict(zip(FIELDS,map(float,values[i:i+5]))) for i in (0,5,10)]
-            if len({tuple(c.values()) for c in cameras})!=3 or p['camera'] in cameras:
+            if p.get('direction'):
+                result.update(director_note=p['direction'],instructions=DESIGN,
+                              goal='Match the requested camera direction. Preserve the performance.')
+        elif op=='design' or (op=='propose' and len(values)==15):
+            if op=='propose' and p.get('direction'):raise ValueError(DESIGN)
+            cameras=design(values) if op=='design' else [dict(zip(FIELDS,map(float,values[i:i+5]))) for i in (0,5,10)]
+            def signature(c):
+                return tuple(c[k] for k in FIELDS)+(c.get('arc',0),c.get('ease',0) if any(c.get(k) for k in ('travel','dolly','arc')) else 0,follows(p,c))
+            if len({signature(c) for c in [p['camera'],*cameras]})!=4:
                 raise ValueError('Provide three different alternatives to the original.')
             if data:
                 if cameras==[data['options'][k]['camera'] for k in 'ABC']:return data

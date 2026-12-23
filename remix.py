@@ -1,7 +1,7 @@
 import json, subprocess, statistics, hashlib, time, fcntl
 from pathlib import Path
 from contextlib import ExitStack
-from stageplan import coverage,motion_note
+from stageplan import coverage,motion_note,path_note
 
 names=['plate','ember','tide']
 def put(d,k,obj):
@@ -17,7 +17,7 @@ def prompt(p,look):
     mood={'ember':'Sunset, vermilion mountain ridges, gold haze and a low sun on the right','tide':'Blue hour, layered indigo ridges, turquoise mist and a crescent moon on the left'}[look]
     return (f"{p['shot']} | {mood}. Paper-cut silhouettes, drifting birds, layered parallax. "
             f"One unbroken 6 second shot, 24 fps, 16:9. Planned {c['lens']} mm lens on a 36 mm gate, camera height {c['height']} m, "
-            f"{motion_note(p)} Lateral move {c['travel']} m, forward travel {c['dolly']} m. Key reference {l['kelvin']} K, {l['direction']} degrees azimuth. "
+            f"{motion_note(p)} {path_note(p,c)} Lateral move {c['travel']} m, forward travel {c['dolly']} m. Key reference {l['kelvin']} K, {l['direction']} degrees azimuth. "
             "Generate the environment only. Keep the supplied subject matte, motion, silhouette, red scarf and staff unchanged. No new characters, text, cuts or retiming.")
 
 def render(d,p,event):

@@ -1,6 +1,6 @@
 """Original paper-cut landscape and a single animated, alpha-bearing traveler."""
 import math,random
-from stageplan import mode
+from stageplan import mode,camera_position,follows
 from PIL import Image,ImageDraw,ImageFilter,ImageColor,ImageChops
 from functools import lru_cache
 from math import sin,cos,pi
@@ -75,10 +75,10 @@ def gray():
     for y in (416,436,474,531):d.line((0,y,W,y),'#999fa2')
     return a
 
-def backdrop(name,t,travel):
+def backdrop(name,t,travel,offset=None):
     layers=world(name);out=None
     for j,layer in enumerate(layers):
-        x=120+round((t-.5)*travel*(94-17*j))
+        x=120+round(((t-.5)*travel if offset is None else offset)*(94-17*j))
         tile=layer.crop((x,0,x+W,H))
         if j==0:out=tile
         else:out.paste(tile,(0,0),tile)
@@ -141,12 +141,15 @@ def traveler(t,scale):
 def frame(plan,f):
     t=f/143;c=plan['camera'];actor=plan['objects'][0]
     x,z,_=[a+(b-a)*t for a,b in zip(actor['a'],actor['b'])]
-    depth=z-t*c['dolly']
+    cx,forward=camera_position(plan,c,t)
+    depth=z-forward
     if depth<.5:raise ValueError('Actor is too close to camera')
     focal=W*c['lens']/36
-    tracking=mode(plan)=='tracking'
-    anchor=W//2 if tracking else round(W/2+focal*((x-t*c['travel'])/depth+t*c['travel']/(plan['meters'][1]-t*c['dolly'])))
-    foot=round(H/2+focal*(c['height']/depth-(c['height']-c['target'])/(depth if tracking else plan['meters'][1]-t*c['dolly'])))
+    tracking=follows(plan,c)
+    aim=depth if tracking else plan['meters'][1]-forward
+    if aim<=.05:raise ValueError('Camera crosses the aim point.')
+    anchor=W//2 if tracking else round(W/2+focal*((x-cx)/depth+cx/aim))
+    foot=round(H/2+focal*(c['height']/depth-(c['height']-c['target'])/aim))
     scale=1.77*focal/depth/280
     if not .24<scale<1.85 or not 65*scale<anchor<W-72*scale or foot>H or foot<285*scale:
         raise ValueError('Traveler leaves the shot. Try a wider lens or adjust actor depth and camera height.')
@@ -154,7 +157,10 @@ def frame(plan,f):
     pos=anchor-round(210*scale),foot-round(340*scale)
     fg=Image.new('RGBA',(W,H));fg.paste(body,pos)
     mask=fg.getchannel('A')
-    layers=[gray().copy()]+[backdrop(n,t,c['travel']) for n in LOOKS]
+    offset=None
+    if 'arc' in c:
+        offset=max(-1.2,min(1.2,cx-camera_position(plan,c,.5)[0]))
+    layers=[gray().copy()]+[backdrop(n,t,c['travel'],offset) for n in LOOKS]
     for i,layer in enumerate(layers):
         d=ImageDraw.Draw(layer)
         if i:

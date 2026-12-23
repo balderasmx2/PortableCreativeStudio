@@ -1,7 +1,7 @@
 'use strict'
 const $=id=>document.getElementById(id)
 const tools=[
- ['stage','Scene','3D Blocking','Block the action, then compare three camera setups with AI Cinematographer.','Set dimensions or plan','Open stage','index.html'],
+ ['stage','Scene','3D Blocking','Describe a move in AI Shot Designer. Compare three cameras on the same performance.','Set dimensions or plan','Open stage','index.html'],
  ['world','Scene','World Remix','Ask Perplexity which of two worlds keeps the traveler easier to see.','Built-in traveler','Open Passage','passage.html'],
  ['matte','Scene','Matte Composite','Keep the original performance and check matte edges against a new background.','Plate + version + matte','Import layers','takes.html'],
  ['day','Lighting','Day to Night','Tint and darken the subject to match a night background.','Plate + night version + matte','Import shots','takes.html?day'],

@@ -105,6 +105,9 @@ $('lockObject').onclick=()=>{
  drag=null;stop();sync();change()
 }
 function sync(){
+ $('direction').value=plan.direction||''
+ const c=plan.camera
+ $('pathNote').textContent=c.arc===undefined?'':cameraLabel(c)
  const motion=motionMode()
  $('motionMode').value=motion
  $('motionHelp').textContent={
@@ -133,7 +136,7 @@ $('name').oninput=()=>{plan.shot=$('name').value;change()}
 $('reset').onclick=()=>{plan=structuredClone(defaults);setPose('a');change()}
 $('scrub').oninput=e=>{stop();frame=+e.target.value;dirty=true}
 let begin
-$('play').onclick=()=>{if(playing)stop();else{playing=true;begin=performance.now()-frame*1000/24;$('play').textContent='Ⅱ'}}
+$('play').onclick=()=>{pauseCompare();if(playing)stop();else{playing=true;begin=performance.now()-frame*1000/24;$('play').textContent='Ⅱ'}}
 function view(v){mode=v;document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',v===b.dataset.view));$('monitor').hidden=v==='camera';$('angle').textContent=v.toUpperCase();dirty=true}
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>view(b.dataset.view))
 $('monitor').onclick=()=>view('camera')
@@ -180,7 +183,13 @@ function draw(){
  sun.position.set(9*Math.sin(a)*Math.cos(e),9*Math.sin(e),-4+9*Math.cos(a)*Math.cos(e))
  sun.intensity=2.3*2**l.stops;sun.color.set(l.kelvin<6500?0xffbc82:0xffffff).lerp(new T.Color(l.kelvin<6500?0xffffff:0xaccfff),l.kelvin<6500?(l.kelvin-2700)/3800:(l.kelvin-6500)/2000)
  sun.shadow.radius=l.source==='Hard sun'?1:4
- cam.position.set(t*c.travel,c.height,-t*c.dolly);cam.fov=360/Math.PI*Math.atan(10.125/c.lens);const track=motionMode()==='tracking'
+ const u=t+(c.ease||0)*(t*t*(3-2*t)-t)
+ const arc=(c.arc||0)*u*Math.PI/180,[ox,oz]=plan.objects[0].a
+ const cx=ox*(1-Math.cos(arc))+oz*Math.sin(arc)+u*c.travel
+ const forward=oz*(1-Math.cos(arc))-ox*Math.sin(arc)+u*c.dolly
+ cam.position.set(cx,c.height,-forward)
+ cam.fov=360/Math.PI*Math.atan(10.125/c.lens)
+ const track=motionMode()==='tracking'||c.center
  cam.lookAt(track?actor.position.x:0,c.target,track?actor.position.z:-plan.meters[1]);cam.updateProjectionMatrix();cam.updateMatrixWorld()
  rig.position.copy(cam.position);rig.quaternion.copy(cam.quaternion)
  const pos=[]
@@ -198,7 +207,7 @@ function draw(){
  $('tc').textContent='F'+String(frame).padStart(3,'0');$('scrub').value=frame
  $('lens').textContent=c.lens+' mm · 36 mm gate · '+(Math.atan(18/c.lens)*360/Math.PI).toFixed(1)+'° horizontal'
  const z=-actor.position.z
- $('cue').textContent=(z<=t*c.dolly?'Actor at or behind the camera plane. ':z<plan.meters[0]||z>plan.meters[2]?'Actor outside performance zone. ':'')+'Actor depth '+z.toFixed(2)+' m. Pair floor markers, record actual distances and shoot the same setup clean. Confirm eyelines and physical contact.'
+ $('cue').textContent=(z<=forward?'Actor at or behind the camera plane. ':z<plan.meters[0]||z>plan.meters[2]?'Actor outside performance zone. ':'')+'Actor depth '+z.toFixed(2)+' m. Pair floor markers, record actual distances and shoot the same setup clean. Confirm eyelines and physical contact.'
  dirty=false
 }
 function loop(time){if(playing){frame=Math.floor((time-begin)*.024)%144;dirty=true}if(dirty)draw();requestAnimationFrame(loop)}
@@ -225,7 +234,41 @@ if(location.hash==='#passage'){
 
 // Each camera session belongs to a single saved plan. Edits detach it.
 let cineID='',cinePlan=null,cineTask='',cineTimer,cineOptions=null,cineDraw,revision=0
+function cameraLabel(c){
+ const turn=c.arc?Math.abs(c.arc)+'° arc '+(c.arc>0?'right':'left'):'Straight path'
+ return turn+' · '+Math.round(c.ease*100)+'% easing · '+(c.center||motionMode()==='tracking'?'Actor aim':'Stage aim')
+}
+function setDirection(text){
+ $('direction').value=text
+ if(text.trim())plan.direction=text
+ else delete plan.direction
+ change()
+}
+$('direction').oninput=e=>setDirection(e.target.value)
+$('arcIdea').onclick=()=>setDirection('Slow cinematic dolly in with a subtle left-to-right arc. Keep the actor centered, preserve full-body framing and ease into the final position.')
+$('pushIdea').onclick=()=>setDirection('Move straight in slowly. Keep the full body centered, leave space around the feet and settle gently at the end.')
+$('revealIdea').onclick=()=>setDirection('Pull back and arc to the left to reveal the set. Keep the subject readable and avoid foreground obstructions.')
+$('clearIdea').onclick=()=>setDirection('')
+let compareTimer=0
+function pauseCompare(){
+ cancelAnimationFrame(compareTimer);compareTimer=0
+ $('cinePlay').textContent='▶ Compare motion'
+}
+$('cinePlay').onclick=()=>{
+ if(compareTimer)return pauseCompare()
+ stop()
+ const start=performance.now()
+ $('cinePlay').textContent='Ⅱ Pause'
+ function tick(now){
+  const f=Math.min(143,Math.floor(Math.max(0,now-start)*.024))
+  if(+$('cineFrame').value!==f){$('cineFrame').value=f;previewCameras()}
+  if(f<143)compareTimer=requestAnimationFrame(tick)
+  else pauseCompare()
+ }
+ compareTimer=requestAnimationFrame(tick)
+}
 function resetCine(){
+ pauseCompare()
  revision++
  clearTimeout(cineTimer);cancelAnimationFrame(cineDraw)
  if(cineID&&location.hash==='#'+cineID)history.replaceState(null,'',location.pathname)
@@ -249,8 +292,9 @@ function previewCameras(){
   plan=saved.plan;frame=saved.frame;clean=saved.clean;marker=saved.marker;draw()
  }
 }
-$('cineFrame').oninput=()=>{cancelAnimationFrame(cineDraw);cineDraw=requestAnimationFrame(previewCameras)}
+$('cineFrame').oninput=()=>{pauseCompare();cancelAnimationFrame(cineDraw);cineDraw=requestAnimationFrame(previewCameras)}
 function useCamera(key){
+ pauseCompare()
  plan=structuredClone(cinePlan)
  if(key)plan.camera=structuredClone(cineOptions[key].camera)
  stop();frame=+$('cineFrame').value;clean=false;marker=false
@@ -274,12 +318,14 @@ function showOptions(data){
   const canvas=add('canvas','');canvas.width=640;canvas.height=360;canvas.id='cine'+key
   add('small','Height '+c.height+' m · Aim '+c.target+' m')
   add('p','Track '+c.travel+' m · Dolly '+c.dolly+' m')
+  if(c.arc!==undefined)add('p',cameraLabel(c))
+  if(m.path_length_m!==undefined)add('p',m.path_length_m+' m path · '+m.max_actor_offset_pct+'% max horizontal offset').className='metric'
   const g=m.min_margin_pct
   add('p','Head '+g.head.value+'% · Feet '+g.feet.value+'% · Side '+g.side.value+'% · Look room '+g.look_room.value+'%')
   const risk=Object.entries(m.possible_occlusion)
   add('p',m.cropped_frames+' frames at crop risk · '+(risk.map(([label,x])=>label+' overlap risk from F'+x.first).join(', ')||'No proxy overlap detected'))
   const cue=m.first_crop??risk[0]?.[1].first??g.head.frame
-  add('button','Inspect F'+cue).onclick=()=>{$('cineFrame').value=cue;previewCameras()}
+  add('button','Inspect F'+cue).onclick=()=>{pauseCompare();$('cineFrame').value=cue;previewCameras()}
   const use=add('button','Apply '+key);use.className='gold';use.onclick=()=>useCamera(key)
   const details=add('details',''),summary=document.createElement('summary')
   summary.textContent='Production prompt';details.append(summary,document.createTextNode(prompt))
