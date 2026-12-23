@@ -82,6 +82,7 @@ class Desk(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.headers.get('Host')!=host or not self.path.startswith(prefix):return self.send_error(404)
         f=self.path[len(prefix):] or 'home.html'
+        if f=='takes.html?day':f='takes.html'
         if f=='catalog':return self.reply(json.dumps(workbench.menu()).encode())
         if f=='night.html?relight':f='night.html'
         night=re.fullmatch(r'(tk-[a-f0-9]{10})/(night|relight)/(status|pair[.]webm|protected[.]mp4|night[.]mp4|report[.]json|frames[.]json)',f)
@@ -151,7 +152,7 @@ class Desk(BaseHTTPRequestHandler):
                 return self.send_error(404,'Open Post Supervisor first')
             if f in ('finish','color'):url=url[:-6]+f
             self.send_response(302);self.send_header('Location',url);self.send_header('Referrer-Policy','no-referrer');self.end_headers();return
-        if f not in ('home.html','home.js','night.html','night.js','takes.html','takes.js','index.html','stage.js','passage.html','passage.js','traveler.json','vendor/build/three.module.min.js'):return self.send_error(404)
+        if f not in ('home.html','home.js','art.js','night.html','night.js','takes.html','takes.js','index.html','stage.js','passage.html','passage.js','traveler.json','vendor/build/three.module.min.js'):return self.send_error(404)
         self.reply((root/f).read_bytes(),'text/javascript' if f.endswith('.js') else 'application/json' if f.endswith('.json') else 'text/html; charset=utf-8')
     def do_POST(self):
         if self.headers.get('Host')!=host or self.headers.get('Origin')!='http://'+host or self.path not in [prefix+'lighting-demo',prefix+'open-tool',prefix+'night',prefix+'relight',prefix+'save',prefix+'validate',prefix+'render',prefix+'folder',prefix+'import']:return self.send_error(403)
@@ -162,9 +163,9 @@ class Desk(BaseHTTPRequestHandler):
             if self.path==prefix+'lighting-demo':
                 import lighting_demo
                 takes.check(busy.acquire(False),'A render is already running.')
-                try:return self.reply(json.dumps(dict(id=lighting_demo.build(root,event).name)).encode())
+                try:return self.reply(json.dumps(dict(id=lighting_demo.build(root,event,body.get("demo","relight")).name)).encode())
                 finally:busy.release()
-            if self.path==prefix+'open-tool':return self.reply(json.dumps(workbench.start(body['tool'],body['source'])).encode())
+            if self.path==prefix+'open-tool':return self.reply(json.dumps(workbench.start(body['tool'],body['source'],body.get('mode',''))).encode())
             if self.path in (prefix+'night',prefix+'relight'):
                 stage=self.path[len(prefix):]
                 key=body['id']

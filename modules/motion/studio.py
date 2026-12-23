@@ -95,6 +95,10 @@ if __name__=='__main__':
         name=sys.argv[1]
         if not (RUNS/name/'index.html').is_file():raise ValueError('Case missing')
         cases.add(name)
+    elif sys.argv[1:]==['--lab']:
+        from lab import build
+        name,_,_=build()
+        cases.add(name)
     elif len(sys.argv)>1:name=make(Path(sys.argv[1]))
     else:
         src=RUNS/'fixture'/'Pan.mp4'

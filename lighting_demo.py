@@ -4,7 +4,8 @@ from pathlib import Path
 import tempfile
 import light,remix,takes,worlds
 
-def build(root,event):
+def build(root,event,demo='relight'):
+    takes.check(demo in ('matte','day','relight'),'Unknown exercise')
     runs=root/'runs'
     runs.mkdir(exist_ok=True)
     import secrets
@@ -24,9 +25,11 @@ def build(root,event):
                 enc.stdin.close()
                 takes.check(enc.wait()==0,'Failed to encode sample footage.')
         takes.run(case,paths,event)
+        if demo=='matte':return case
         remix.put(case,'choice.json',dict(look='a',reason='Single sample background supplied by the fixture.',fixture=True,clearance=False))
         light.cache_sources(case,folder,event)
     light.render(case,case/'lighting-inputs',event)
+    if demo=='day':return case
     data=dict(choice='night',reason='Starting grade for the built-in lighting exercise. No agent decision yet.',fixture=True,clearance=False)
     remix.put(case/'night','baseline.json',data)
     event(case,'sample-baseline',data)

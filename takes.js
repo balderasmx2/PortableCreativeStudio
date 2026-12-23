@@ -1,6 +1,11 @@
 'use strict'
 const $=id=>document.getElementById(id),video=document.createElement('video'),ctx=$('image').getContext('2d')
 let id=location.hash.slice(1),batch,mode='split',look='a',data,task,rate,last,raf,mask,ready=false
+const forNight=location.search==='?day'
+if(forNight&&!id){
+ $('headline').textContent='Build a day-to-night shot.'
+ $('subtitle').textContent='Choose a daytime plate, a matching night version and a subject matte in one folder. Compare the composite with Perplexity Local, then select Try night lighting after the review.'
+}
 const roles=['plate','a','b','matte']
 function fail(e){$('error').textContent=e.message;$('load').hidden=true}
 async function read(url,body){
@@ -27,6 +32,7 @@ $('folder').onclick=async()=>{
 $('build').onclick=async()=>{
  $('build').disabled=true;$('error').textContent=''
  try{
+  if(forNight&&!$('matte').value)throw Error('Choose a subject matte for night lighting.')
   const r=await read('import',{batch,roles:Object.fromEntries(roles.map(k=>[k,$(k).value]))})
   id=r.id;history.replaceState(null,'','#'+id);$('form').hidden=true;poll()
  }catch(e){fail(e)}finally{$('build').disabled=false}

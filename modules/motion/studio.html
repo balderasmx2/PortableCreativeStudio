@@ -118,7 +118,7 @@ function choose(k){mode=k;
  }
  for(const el of $('tools').children)el.classList.toggle('on',el.dataset.mode===k);$('desc').textContent=modes[k];controls()}
 for(const k of Object.keys(modes))btn('tools',k[0].toUpperCase()+k.slice(1),()=>choose(k)).dataset.mode=k
-choose(mode)
+choose(Object.hasOwn(modes,location.hash.slice(1))?location.hash.slice(1):mode)
 const dips=d.rows.filter(r=>r.dip),candidates=dips.filter(r=>r.repair)
 let viewed=-1
 function mark(){
@@ -243,6 +243,7 @@ window.receive=list=>{
   const r=e.result
   $('ref').add(new Option((r.filename||r.source)+' · '+r.frames+'f',r.ref))
  }
+ if(first&&mode==='transfer')choose(mode)
  if(prevRef)$('ref').value=prevRef
  if(pendingRef){$('ref').value=pendingRef;pendingRef=''}
  const last=list.at(-1);locked=last.tool==='review';controls()

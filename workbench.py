@@ -56,8 +56,16 @@ def catalog(root=ROOT):
             except (KeyError,OSError,ValueError,TypeError,AttributeError):continue
     return outputs
 
-def menu():
-    return [dict(id=k,label=v[1],lighting=v[0].parents[1].name if v[0].name=="protected.mp4" else None) for k,v in sorted(catalog().items(),key=lambda it:-it[1][3])]
+def menu(root=ROOT):
+    items=[]
+    for key,(path,label,_,_) in sorted(catalog(root).items(),key=lambda it:-it[1][3]):
+        case=path.parents[1]
+        night=None
+        if path.name=='night.mp4' and (case/'choice.json').is_file():
+            if any((path.parent/file).is_file() for file in ('decision.json','baseline.json')):
+                night=case.name
+        items.append(dict(id=key,label=label,night=night,lighting=case.name if path.name=='protected.mp4' else None))
+    return items
 
 def checked(key,root=ROOT):
     entry=catalog(root).get(key)
@@ -72,7 +80,9 @@ def shutdown():
         if child.poll() is None:child.terminate()
 atexit.register(shutdown)
 
-def start(tool,source):
+def start(tool,source,mode=''):
+    if mode and mode not in {'lens':('film','lens'),'motion':('smooth','steady','handheld','transfer'),'stop':('stop',)}.get(tool,()):
+        raise ValueError('Unknown mode')
     if tool not in TOOLS:raise ValueError('Unknown tool')
     if not guard.acquire(False):raise ValueError('Another desk is opening.')
     try:
@@ -82,7 +92,7 @@ def start(tool,source):
             path=Path(dialog.stdout.rstrip('\n'))
             if not path.is_file() or path.suffix.lower() not in ('.mov','.mp4','.mkv','.mxf','.webm','.avi','.m4v'):raise ValueError('Select a local video.')
             args=[str(path.resolve())]
-        elif source=='demo':args=[] if tool=='motion' else ['--demo']
+        elif source=='demo':args=(['--lab'] if mode=='transfer' else []) if tool=='motion' else ['--demo']
         else:args=[str(checked(source))]
         python=Path('/usr/bin/python3') if tool=='stop' else ROOT/'.venv/bin/python'
         if not python.is_file():raise ValueError('Run ./setup.sh to enable Lens Lab and Motion.')
@@ -97,7 +107,7 @@ def start(tool,source):
             url=line.strip()
             if re.fullmatch(r'http://127\.0\.0\.1:[0-9]+/[a-f0-9]{32,48}/(?:[a-z0-9_-]+/index\.html)?',url):
                 with (logdir/'handoffs.jsonl').open('a') as log:
-                    print(json.dumps(dict(at=time.time(),tool=tool,source=source,case=url.split('/')[-2] if url.endswith('html') else None,clearance=False)),file=log)
+                    print(json.dumps(dict(at=time.time(),tool=tool,mode=mode,source=source,case=url.split('/')[-2] if url.endswith('html') else None,clearance=False)),file=log)
                 return dict(url=url)
         raise ValueError('Could not open this clip. Check SDR timing, dependencies and runs/desk-errors.log.')
     finally:guard.release()

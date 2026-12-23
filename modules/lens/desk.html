@@ -82,6 +82,12 @@ if(location.protocol==='http:' && d.case){
    o.textContent=q.value;q.oninput=()=>{vals[k]=Number(q.value);o.textContent=q.value;$('status').textContent='Pending edits · Render to update the review.'}
    l.append(o,q);$('controls').append(l)
  }
+ if(location.hash==='#film'){
+   for(const id of ['vignette','grain'])$('controls').prepend($('ctl-'+id).parentNode)
+   $('ctl-grain').parentNode.style.color='#78eddb'
+   $('ctl-vignette').parentNode.style.color='#78eddb'
+   $('pairTask').addEventListener('dragstart',e=>e.dataTransfer.setData('text/plain','Focus on film texture. Compare two grain and vignette treatments. '+e.dataTransfer.getData('text/plain')))
+ }
  async function submit(action){
    v.pause();$('build').disabled=$('open').disabled=true
    $('status').textContent=action==='open'?'Choose clip · Preparing both looks…':'Rendering both looks locally…'

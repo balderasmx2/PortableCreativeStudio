@@ -24,7 +24,7 @@ Keep the terminal open. The service prints a private loopback URL and opens Fire
 2. Drag the mint task to Perplexity Portable Computer in Local mode, then send. Keep external services off. A local workspace permission may be requested. The model is supplied by the desktop app.
 3. The agent decides whether a measured shadow risk warrants another render. It can retain the prior look. If it requests protection, Python and FFmpeg produce a separate version and verify frame count, timing and the unchanged background before encoding.
 4. Compare Locked, Night and Protected. Inspect dark detail and the moving boundary. The evidence is numerical. The agent does not certify realism.
-5. Return to Studio and choose a checked export from **Start with**. Open Lens Lab, Motion or Stop Motion. A changed file is rejected if its digest no longer matches. The demo buttons always create a sample.
+5. Return to Studio and choose a checked export from **Finishing source**. Open Lens Lab, Motion or Stop Motion. A changed file is rejected if its digest no longer matches. The demo buttons always create a sample.
 
 The private Cars walkthrough used separate supplied footage. Its recorded second pass on Dell Pro Precision with NVIDIA GB10 ran from brief to recommendation in 54.1 seconds, including 30.2 seconds to render and verify 86 frames. These timings exclude intake and the initial grade. The generated example is a different shot and has no predetermined result.
 
@@ -42,7 +42,7 @@ The private Cars walkthrough used separate supplied footage. Its recorded second
 
 ## Finishing workflow
 
-Use **Try demo** on any card. The source picker uses Zenity. Preview generation can take time. Drag a task from the selected desk to Local for its specific agent workflow. Lens Lab and Motion use the shared .venv. The hub, lighting engine and Stop Motion use system Python. Results live under runs/ or modules/TOOL/runs/. A finished export appears on refresh after its checks pass. Keep original audio for silent outputs. Confirm sync, color and edge quality before delivery.
+Choose from 12 tasks across seven desks. Filter by Lighting, Scene, Optics, Motion or Timing. **Try demo** uses local examples. 3D Blocking opens with a sample plan and World Remix opens the Passage exercise directly. Day to Night starts with a masked composite. Smart Relight lists night passes with an existing baseline. Film Look prioritizes grain and vignette in Lens Lab. Motion Repair, Stabilizer, Handheld and Camera Motion Transfer open their respective modes in Motion. The source picker uses Zenity. Preview generation can take time. Drag a task from the selected desk to Local for its specific agent workflow. Lens Lab and Motion use the shared .venv. The hub, lighting engine and Stop Motion use system Python. Results live under runs/ or modules/TOOL/runs/. A finished export appears on refresh after its checks pass. Keep original audio for silent outputs. Confirm sync, color and edge quality before delivery.
 
 - Lens Lab starts with a manual focus ellipse unless the sample includes a matte. Compare finishes before native export. The optical effects are approximations, not calibrated lens simulation.
 - Motion can use the included CPU flow path. RIFE is optional and requires a separate compatible Practical-RIFE installation with weights, PyTorch and CUDA. Set RIFE_HOME to its trusted directory. Never load untrusted external code or weights. RIFE is not required for the built-in demo.
