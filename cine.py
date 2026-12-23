@@ -2,7 +2,7 @@
 import fcntl
 import math
 from remix import load, put
-from stageplan import validate, coverage
+from stageplan import validate, coverage, mode, motion_note
 
 FIELDS = ('lens','height','target','travel','dolly')
 SCOPE = ('F0 is the first frame. F143 is the last. Proxy landmarks only. '
@@ -51,13 +51,13 @@ def measure(p,c):
     for frame in range(144):
         t=frame/143
         origin=(t*c['travel'],c['height'],-t*c['dolly'])
-        # Three.js camera looks at (0, aim height, -second depth mark).
-        a,b,d=-origin[0],c['target']-origin[1],-p['meters'][1]-origin[2]
+        x,z,turn=pose(p['objects'][0],t)
+        ax,az=(x,z) if mode(p)=='tracking' else (0,p['meters'][1])
+        a,b,d=ax-origin[0],c['target']-origin[1],-az-origin[2]
         r=math.hypot(a,d)
-        if r<1e-6 or d>=0:raise ValueError('Keep the dolly behind the second depth mark.')
+        if r<1e-6 or d>=0:raise ValueError('Keep the dolly behind the camera target.')
         a,b,d=[v/math.hypot(a,b,d) for v in (a,b,d)]
         rx,rz=-d/math.hypot(a,d),a/math.hypot(a,d)
-        x,z,turn=pose(p['objects'][0],t)
         angle=math.radians(turn)
         props=[]
         for obj,dims in zip(p['objects'][1:],[(1.125,1.02,.36),(.42,2,.42),(.33,.60,.315)]):
@@ -99,7 +99,7 @@ def prompt(p,c):
             f"{mark(obj['a'])} to {mark(obj['b'])}. Keep all props and timing consistent. "
             f"Use a {c['lens']} mm lens on a 36 mm gate at {c['height']} m height. "
             f"Track X {c['travel']} m (positive right), dolly {c['dolly']} m (positive forward), "
-            f"aim at center, height {c['target']} m, depth {p['meters'][1]} m. "
+            f"aim height {c['target']} m. {motion_note(p)} "
             f"{light['source']} key at {light['direction']} degrees azimuth, {light['elevation']} degrees elevation, "
             f"{light['kelvin']} K, {light['stops']} stops. Keep the head and feet visible. No cuts or retiming.")
 

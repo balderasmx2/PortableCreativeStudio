@@ -1,5 +1,6 @@
 """Original paper-cut landscape and a single animated, alpha-bearing traveler."""
 import math,random
+from stageplan import mode
 from PIL import Image,ImageDraw,ImageFilter,ImageColor,ImageChops
 from functools import lru_cache
 from math import sin,cos,pi
@@ -143,12 +144,13 @@ def frame(plan,f):
     depth=z-t*c['dolly']
     if depth<.5:raise ValueError('Actor is too close to camera')
     focal=W*c['lens']/36
-    anchor=round(W/2+focal*((x-t*c['travel'])/depth+t*c['travel']/(plan['meters'][1]-t*c['dolly'])))
-    foot=round(H/2+focal*(c['height']/depth-(c['height']-c['target'])/(plan['meters'][1]-t*c['dolly'])))
+    tracking=mode(plan)=='tracking'
+    anchor=W//2 if tracking else round(W/2+focal*((x-t*c['travel'])/depth+t*c['travel']/(plan['meters'][1]-t*c['dolly'])))
+    foot=round(H/2+focal*(c['height']/depth-(c['height']-c['target'])/(depth if tracking else plan['meters'][1]-t*c['dolly'])))
     scale=1.77*focal/depth/280
     if not .24<scale<1.85 or not 65*scale<anchor<W-72*scale or foot>H or foot<285*scale:
         raise ValueError('Traveler leaves the shot. Try a wider lens or adjust actor depth and camera height.')
-    body=traveler(t,scale)
+    body=traveler(0 if mode(plan)=='lock' else t,scale)
     pos=anchor-round(210*scale),foot-round(340*scale)
     fg=Image.new('RGBA',(W,H));fg.paste(body,pos)
     mask=fg.getchannel('A')

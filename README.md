@@ -77,6 +77,12 @@ For a reproducible fixture run `/usr/bin/python3 -B -m unittest test_cine`. For 
 
 ## Stage
 
+**Actor Lock** is the default for new scenes. Playback holds position, depth and turn at A. The moving camera can still change the actor's position and size on screen. Each prop has an independent **Lock at A** button. Unlocking restores the stored B pose. Unlock the actor to edit A, then lock again.
+
+**Performance Blocking** interpolates from A to B. This is a rigid stand-in for movement without a walk cycle. **Subject Tracking** uses the same movement and aims the camera at the actor's changing X and depth at the selected aim height. It does not stabilize scale. The Passage illustration uses a centered horizontal anchor for tracking.
+
+Use **Export plan** and **Open plan** to preserve the mode and locks. Existing plans without motion settings retain their original movement. The separate Post Supervisor handoff uses the compatible original format with locked poses baked in. Dynamic aiming is a Studio feature described in the camera report.
+
 Choose 3D blocking to open the offline Three.js stage in Firefox. WebGL 2 required. The example uses four pairs of editable depth marks, measured along the stage axis from the camera origin. Set the actual distances on set. Objects move independently of the marks. Adjust A and B, play the six-second move, check the camera monitor, then use Clean plate to hide the actor and marks. This is a previs guide with a 36 mm gate and a simplified key light. The PNG is a virtual view.
 
 Save for Post Supervisor writes blocking.json, camera-report.md and events.jsonl inside a fresh runs/st-* directory. The separate Export plan button downloads editable JSON only. To review, drag the saved task into Perplexity Local and send. The local agent can choose coverage and lighting checks, then record one advisory review. No clearance. In Post Supervisor use Greybox → Import latest blocking and confirm the shot ID before rendering.

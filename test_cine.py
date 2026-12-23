@@ -5,6 +5,7 @@ import cine,studio
 class CameraTests(unittest.TestCase):
     def setUp(self):
         self.p=json.loads((studio.root/'default.json').read_text())
+        self.p['objects'][0]['b']=self.p.pop('motion')['held']['Actor']
         tmp=tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.d=Path(tmp.name)

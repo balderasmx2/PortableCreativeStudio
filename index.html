@@ -12,6 +12,9 @@ button[draggable=true]:is(#send,#agent):focus-visible{outline:3px solid white;ou
 #cineCards article.pick{border-color:#91f1d2}#cineCards canvas{height:auto;aspect-ratio:16/9;margin:10px 0}
 #cineBox p{margin:9px 0;overflow-wrap:anywhere;line-height:1.55}#cineCards button{margin:5px 5px 5px 0}#cineCards summary{cursor:pointer;padding:6px 0}
 #cineBox a{color:#91f1d2}#cineText{color:#d4e6e5}#cineFrame{flex:1;min-width:100px}
+#motionMode{width:100%;margin:12px 0 6px;color:#91f1d2}
+#motionHelp{min-height:40px}#lockObject{color:#91f1d2}#objectControls input:disabled{opacity:.45}
+#lockLine{border-top:1px solid var(--line);padding:9px 0}
 </style>
 <header><b><em>◈ &nbsp;Portable</em> Creative Studio</b><nav><a style="color:#ffbc68" href="./">← Studio</a><a href="color" target="_blank" rel="noreferrer" style="color:#80e3ce">Color match ↗</a><a href="finish" target="_blank" rel="noreferrer" style="color:#ffbc68">Shot tools ↗</a><a href="review" target="_blank" rel="noreferrer" style="color:#ffbc68">VFX review ↗</a><input aria-label="Shot name" id="name" value="ATRIUM_010"><button id="load">Open plan</button><button id="save" class="gold">Export plan ↓</button></nav></header>
 <main><div class="between"><div><div class="tag">01 &nbsp;/&nbsp; PREVIS &amp; CAMERA</div><h1>Stage blocking</h1></div><small>● LOCAL &nbsp; / &nbsp; 1 UNIT = 1 M</small></div>
@@ -31,7 +34,11 @@ button[draggable=true]:is(#send,#agent):focus-visible{outline:3px solid white;ou
 <div class="cardrow" id="zones"></div>
 <div class="box pad"><div class="between"><h2>Set notes</h2><small id="state">Example distances · confirm on set</small></div><p id="cue"></p><div id="msg"></div></div>
 </div>
-<div class="box pad"><div class="between"><h2>Blocking</h2><button id="reset">Reset</button></div><div class="tool" id="objects"></div>
+<div class="box pad"><div class="between"><h2>Blocking</h2><button id="reset">Reset</button></div><select id="motionMode" aria-label="Actor motion">
+<option value="lock">Actor Lock</option><option value="performance">Performance Blocking</option><option value="tracking">Subject Tracking</option></select>
+<p id="motionHelp"></p>
+<div class="tool" id="objects"></div>
+<div class="between" id="lockLine"><small id="lockStatus"></small><button id="lockObject">Lock at A</button></div>
 <div class="between"><small>POSE</small><div class="row"><button id="from" class="active">A · Start</button><button id="to">B · End</button></div></div>
 <div id="objectControls"></div><hr><h2>Camera A</h2><div id="cameraControls"></div><hr><h2>Key light</h2><div id="lightControls"></div>
 <label>Source<select id="soft"><option>Softbox</option><option>Hard sun</option><option>Window</option></select></label>

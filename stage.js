@@ -4,6 +4,21 @@ const defaults={schema:'portable-stage/1',shot:'ATRIUM_010',meters:[1.5,3,5,8],o
  {label:'Actor',a:[-.28,3,15],b:[.55,3.6,-35]}, {label:'Bench',a:[-1.15,5,10],b:[-1.15,5,10]},
  {label:'Plant',a:[1.6,5.9,-20],b:[1.6,5.9,-20]}, {label:'Crate',a:[.92,1.5,20],b:[.92,1.5,20]}],
  camera:{lens:28,height:1.38,travel:.25,dolly:.3,target:.9},light:{direction:-35,elevation:42,kelvin:5000,stops:0,source:'Softbox'}}
+function setLocked(p,i,on){
+ const o=p.objects[i]
+ const held=p.motion.held
+ if(on&&!Object.hasOwn(held,o.label)){
+  held[o.label]=[...o.b]
+  o.b=[...o.a]
+ }else if(!on&&Object.hasOwn(held,o.label)){
+  o.b=held[o.label]
+  delete held[o.label]
+ }
+}
+defaults.motion={mode:'lock',held:{}}
+setLocked(defaults,0,true)
+function locked(i){return Object.hasOwn(plan.motion?.held||{},plan.objects[i].label)}
+function motionMode(){return plan.motion?.mode||'performance'}
 let plan=structuredClone(defaults),frame=0,sel=0,pose='a',mode='stage',playing=false,marker=true,clean=false,theta=.61,elev=.65,radius=13,drag=null,task='',dirty=true
 const cols=['#fa625a','#ffce4e','#4ade91','#59aaff'],labels=['Foreground','Performance','Midground','Background']
 const render=id=>{let r=new T.WebGLRenderer({canvas:$(id),antialias:true,preserveDrawingBuffer:true});r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;r.setPixelRatio(1);return r}
@@ -69,16 +84,41 @@ function control(id,title,key,min,max,step,unit,get){
  el.innerHTML=title+'<input type="range" min="'+min+'" max="'+max+'" step="'+step+'"><output></output>';$(id).appendChild(el)
  let input=el.querySelector('input'),out=el.querySelector('output')
  const sync=()=>{input.value=get()[key];out.textContent=(+input.value).toFixed(step<1?2:0)+unit}
- input.oninput=()=>{get()[key]=+input.value;sync();change()};controls.push(sync)
+ input.oninput=()=>{if(id==='objectControls'&&locked(sel))return;get()[key]=+input.value;sync();change()};controls.push(sync)
 }
 const coords=()=>plan.objects[sel][pose]
 for(const row of [['Across',0,-4,4,.01,'m'],['Depth',1,.6,9,.01,'m'],['Turn',2,-180,180,1,'°']])control('objectControls',...row,coords)
 for(const row of [['Lens','lens',16,100,1,'mm'],['Height','height',.3,3,.01,'m'],['Track X','travel',-2,2,.01,'m'],['Dolly Z','dolly',-1,1,.01,'m'],['Aim height','target',.3,2,.01,'m']])control('cameraControls',...row,()=>plan.camera)
 for(const row of [['Azimuth','direction',-180,180,1,'°'],['Elevation','elevation',5,90,1,'°'],['White point','kelvin',2700,8500,100,'K'],['Exposure','stops',-3,3,.25,'']] )control('lightControls',...row,()=>plan.light)
 function change(keepCine=false){if(!keepCine)resetCine();dirty=true;task='';$('agent').draggable=false;$('state').textContent='Edited · verify distances on set'}
+function switchMotion(next){
+ plan.motion??={mode:'performance',held:{}}
+ plan.motion.mode=next
+ setLocked(plan,0,next==='lock')
+ drag=null;stop();sync();change()
+}
+$('motionMode').onchange=e=>switchMotion(e.target.value)
+$('lockObject').onclick=()=>{
+ if(sel===0)return switchMotion(locked(0)?'performance':'lock')
+ plan.motion??={mode:'performance',held:{}}
+ setLocked(plan,sel,!locked(sel))
+ drag=null;stop();sync();change()
+}
 function sync(){
+ const motion=motionMode()
+ $('motionMode').value=motion
+ $('motionHelp').textContent={
+ lock:'Actor stays at A. Camera movement can still change framing. Unlock to edit the actor.',
+ performance:'Actor moves and turns from A to B. The camera aims at the second depth mark.',
+ tracking:'Camera follows the actor at the selected aim height. Distance and apparent size can change.'
+ }[motion]
+ $('lockObject').textContent=locked(sel)?'Unlock':'Lock at A'
+ $('lockObject').setAttribute('aria-pressed',locked(sel))
+ $('lockStatus').textContent=plan.objects[sel].label+(locked(sel)?' · Fixed at A':' · Editable')
+ for(const input of $('objectControls').querySelectorAll('input'))input.disabled=locked(sel)
+
  $('name').value=plan.shot;$('soft').value=plan.light.source
- $('objects').innerHTML=plan.objects.map((x,i)=>'<button class="'+(i===sel?'active':'')+'"><i style="background:'+cols[[1,2,2,0][i]]+'"></i>'+defaults.objects[i].label+'</button>').join('')
+ $('objects').innerHTML=plan.objects.map((x,i)=>'<button class="'+(i===sel?'active':'')+'"><i style="background:'+cols[[1,2,2,0][i]]+'"></i>'+(locked(i)?'🔒 ':'')+defaults.objects[i].label+'</button>').join('')
  ;[...$('objects').children].forEach((el,i)=>el.onclick=()=>{sel=i;setPose(pose)})
  $('zones').innerHTML=labels.map((l,i)=>'<div class="zone" style="border-color:'+cols[i]+'"><b>'+l+'</b><input aria-label="'+l+'" type="number" min=".5" max="9" step=".1" value="'+plan.meters[i]+'"> m</div>').join('')
  ;[...$('zones').querySelectorAll('input')].forEach((el,i)=>el.onchange=()=>{let n=+el.value;if(n<(plan.meters[i-1]??.4)+.01||n>(plan.meters[i+1]??9.1)-.01){el.value=plan.meters[i];return tell('Keep planes in near-to-far order between 0.5 and 9 m.')}plan.meters[i]=n;change()})
@@ -109,12 +149,13 @@ $('view').onpointerdown=e=>{
  if(mode==='camera')return
  const pt=pick(e),hit=ray.intersectObjects(objects.filter(o=>o.visible),true)[0]
  $('view').setPointerCapture(e.pointerId)
- if(hit&&pt){let o=hit.object;while(o.parent!==scene)o=o.parent;sel=objects.indexOf(o);setPose(frame<72?'a':'b');drag={pt,base:[...coords()]}}
+ if(hit&&pt){let o=hit.object;while(o.parent!==scene)o=o.parent;sel=objects.indexOf(o);if(locked(sel)){drag=null;sync();tell(plan.objects[sel].label+' is locked at A.');return}setPose(frame<72?'a':'b');drag={pt,base:[...coords()]}}
  else drag={x:e.clientX,y:e.clientY,theta,elev}
 }
 $('view').onpointermove=e=>{
  if(!drag)return
  if(drag.pt){
+ if(locked(sel)){drag=null;return}
  let pt=pick(e);if(!pt)return
  coords()[0]=T.MathUtils.clamp(drag.base[0]+pt.x-drag.pt.x,-4,4)
  coords()[1]=T.MathUtils.clamp(drag.base[1]+drag.pt.z-pt.z,.6,9)
@@ -139,7 +180,8 @@ function draw(){
  sun.position.set(9*Math.sin(a)*Math.cos(e),9*Math.sin(e),-4+9*Math.cos(a)*Math.cos(e))
  sun.intensity=2.3*2**l.stops;sun.color.set(l.kelvin<6500?0xffbc82:0xffffff).lerp(new T.Color(l.kelvin<6500?0xffffff:0xaccfff),l.kelvin<6500?(l.kelvin-2700)/3800:(l.kelvin-6500)/2000)
  sun.shadow.radius=l.source==='Hard sun'?1:4
- cam.position.set(t*c.travel,c.height,-t*c.dolly);cam.fov=360/Math.PI*Math.atan(10.125/c.lens);cam.lookAt(0,c.target,-plan.meters[1]);cam.updateProjectionMatrix();cam.updateMatrixWorld()
+ cam.position.set(t*c.travel,c.height,-t*c.dolly);cam.fov=360/Math.PI*Math.atan(10.125/c.lens);const track=motionMode()==='tracking'
+ cam.lookAt(track?actor.position.x:0,c.target,track?actor.position.z:-plan.meters[1]);cam.updateProjectionMatrix();cam.updateMatrixWorld()
  rig.position.copy(cam.position);rig.quaternion.copy(cam.quaternion)
  const pos=[]
  for(const side of [-1,1]){
@@ -156,7 +198,7 @@ function draw(){
  $('tc').textContent='F'+String(frame).padStart(3,'0');$('scrub').value=frame
  $('lens').textContent=c.lens+' mm · 36 mm gate · '+(Math.atan(18/c.lens)*360/Math.PI).toFixed(1)+'° horizontal'
  const z=-actor.position.z
- $('cue').textContent=(z<plan.meters[0]||z>plan.meters[2]?'Actor outside performance zone. ':'')+'Actor depth '+z.toFixed(2)+' m. Pair floor markers, record actual distances and shoot the same setup clean. Confirm eyelines and physical contact.'
+ $('cue').textContent=(z<=t*c.dolly?'Actor at or behind the camera plane. ':z<plan.meters[0]||z>plan.meters[2]?'Actor outside performance zone. ':'')+'Actor depth '+z.toFixed(2)+' m. Pair floor markers, record actual distances and shoot the same setup clean. Confirm eyelines and physical contact.'
  dirty=false
 }
 function loop(time){if(playing){frame=Math.floor((time-begin)*.024)%144;dirty=true}if(dirty)draw();requestAnimationFrame(loop)}

@@ -8,7 +8,7 @@ def validate(p):
         for key,(lo,hi) in spec.items():
             v=obj[key]
             check(type(v) in (float,int) and lo<=v<=hi)
-    check(isinstance(p,dict) and set(p)==set('schema shot meters objects camera light'.split()) and p['schema']=='portable-stage/1')
+    check(isinstance(p,dict) and set(p)-{'motion'}==set('schema shot meters objects camera light'.split()) and p['schema']=='portable-stage/1')
     check(re.fullmatch('[A-Za-z0-9 _-]{1,60}',p['shot']) and p['shot'].strip())
     m=p['meters']
     check(type(m)==list and len(m)==4 and all(type(v) in (float,int) and .5<=v<=9 for v in m) and all(a<b for a,b in zip(m,m[1:])))
@@ -21,7 +21,27 @@ def validate(p):
         for pos in [o['a'],o['b']]:
             check(type(pos)==list and len(pos)==3)
             limits(dict(enumerate(pos)),{0:(-4,4),1:(.6,9),2:(-180,180)})
+    if 'motion' in p:
+        state=p['motion']
+        check(type(state)==dict and set(state)=={'mode','held'})
+        check(state['mode'] in ('lock','performance','tracking'))
+        held=state['held']
+        check(type(held)==dict and set(held)<={'Actor','Bench','Plant','Crate'})
+        check(('Actor' in held)==(state['mode']=='lock'))
+        for o in p['objects']:
+            if o['label'] in held:
+                b=held[o['label']]
+                check(o['a']==o['b'] and type(b)==list and len(b)==3)
+                limits(dict(enumerate(b)),{0:(-4,4),1:(.6,9),2:(-180,180)})
     return p
+
+def mode(p):
+    return p.get('motion',{}).get('mode','performance')
+
+def motion_note(p):
+    return {'lock':'Hold the actor fixed at pose A in world space. Camera movement can change framing.',
+            'performance':'Preserve the planned A to B action. Aim at the second depth mark.',
+            'tracking':'Track the actor laterally and in depth at the specified aim height. Preserve A to B timing.'}[mode(p)]
 
 def coverage(p):
     c=p['camera'];a=p['objects'][0]
@@ -30,7 +50,7 @@ def coverage(p):
         t=i/143
         x,d,_=[u+(v-u)*t for u,v in zip(a['a'],a['b'])]
         if d<=c['dolly']*t:warnings.append(i)
-    return dict(horizontal_fov=round(math.degrees(2*math.atan(18/c['lens'])),2),actor_at_or_behind_camera_z=warnings,objects=[dict(label=o['label'],**{k:dict(zip(('lateral_m','depth_m','yaw_degrees'),o[k])) for k in ('a','b')}) for o in p['objects']],camera=c,meters=p['meters'],frames=[0,143],note='A = F0, B = F143. Yaw is rotation. Planned positions only. Check framing and occlusion by eye.')
+    return dict(motion=mode(p),direction=motion_note(p),locked_objects=list(p.get('motion',{}).get('held',{})),horizontal_fov=round(math.degrees(2*math.atan(18/c['lens'])),2),actor_at_or_behind_camera_z=warnings,objects=[dict(label=o['label'],**{k:dict(zip(('lateral_m','depth_m','yaw_degrees'),o[k])) for k in ('a','b')}) for o in p['objects']],camera=c,meters=p['meters'],frames=[0,143],note='A = F0, B = F143. Yaw is rotation. Planned positions only. Check framing and occlusion by eye.')
 
 def report(p):
-    return '\n'.join(['# '+p['shot'],'Planning only · 36 mm gate · 16:9 · F0–143 @ 24 fps','Camera '+str(p['camera']),'Key '+str(p['light']),'Paired floor marks from camera origin in metres']+[f'- {l} · {d} m' for l,d in zip(['Red foreground','Yellow performance','Green midground','Blue background'],p['meters'])]+['A → B · lateral metres, depth metres, yaw degrees']+[o['label']+' '+str(o['a'])+' → '+str(o['b']) for o in p['objects']]+['Confirm measured distances, lens, white balance and exposure. Use a neutral textured set. Capture the performance and a clean plate without marks, same light and repeatable camera path. Record contact shadows and a lighting reference.'])
+    return '\n'.join(['# '+p['shot'],'Planning only · 36 mm gate · 16:9 · F0–143 @ 24 fps',motion_note(p),'Camera '+str(p['camera']),'Key '+str(p['light']),'Paired floor marks from camera origin in metres']+[f'- {l} · {d} m' for l,d in zip(['Red foreground','Yellow performance','Green midground','Blue background'],p['meters'])]+['A → B · lateral metres, depth metres, yaw degrees']+[o['label']+' '+str(o['a'])+' → '+str(o['b']) for o in p['objects']]+['Confirm measured distances, lens, white balance and exposure. Use a neutral textured set. Capture the performance and a clean plate without marks, same light and repeatable camera path. Record contact shadows and a lighting reference.'])
