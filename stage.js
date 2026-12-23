@@ -75,7 +75,7 @@ const coords=()=>plan.objects[sel][pose]
 for(const row of [['Across',0,-4,4,.01,'m'],['Depth',1,.6,9,.01,'m'],['Turn',2,-180,180,1,'°']])control('objectControls',...row,coords)
 for(const row of [['Lens','lens',16,100,1,'mm'],['Height','height',.3,3,.01,'m'],['Track X','travel',-2,2,.01,'m'],['Dolly Z','dolly',-1,1,.01,'m'],['Aim height','target',.3,2,.01,'m']])control('cameraControls',...row,()=>plan.camera)
 for(const row of [['Azimuth','direction',-180,180,1,'°'],['Elevation','elevation',5,90,1,'°'],['White point','kelvin',2700,8500,100,'K'],['Exposure','stops',-3,3,.25,'']] )control('lightControls',...row,()=>plan.light)
-function change(){dirty=true;task='';$('agent').draggable=false;$('state').textContent='Edited · verify distances on set'}
+function change(keepCine=false){if(!keepCine)resetCine();dirty=true;task='';$('agent').draggable=false;$('state').textContent='Edited · verify distances on set'}
 function sync(){
  $('name').value=plan.shot;$('soft').value=plan.light.source
  $('objects').innerHTML=plan.objects.map((x,i)=>'<button class="'+(i===sel?'active':'')+'"><i style="background:'+cols[[1,2,2,0][i]]+'"></i>'+defaults.objects[i].label+'</button>').join('')
@@ -179,4 +179,108 @@ $('remix').onclick=async()=>{
 if(location.hash==='#passage'){
  plan=await (await fetch('traveler.json')).json()
  setPose('a');change()
+}
+
+// Each camera session belongs to a single saved plan. Edits detach it.
+let cineID='',cinePlan=null,cineTask='',cineTimer,cineOptions=null,cineDraw,revision=0
+function resetCine(){
+ revision++
+ clearTimeout(cineTimer);cancelAnimationFrame(cineDraw)
+ if(cineID&&location.hash==='#'+cineID)history.replaceState(null,'',location.pathname)
+ cineID='';cineTask='';cinePlan=null;cineOptions=null
+ $('cineDrag').hidden=$('cineCompare').hidden=$('cineRestore').hidden=true
+ $('cineStart').disabled=false;$('cineStart').textContent='Plan three cameras';$('cineText').textContent=''
+}
+function previewCameras(){
+ if(!cineOptions)return
+ const saved={plan,frame,clean,marker}
+ try{
+  frame=+$('cineFrame').value
+  $('cineLabel').textContent='F'+frame+' / 143'
+  clean=false;marker=false
+  for(const [key,option] of Object.entries(cineOptions)){
+   plan={...cinePlan,camera:option.camera}
+   draw()
+   $('cine'+key).getContext('2d').drawImage($('cam'),0,0,640,360)
+  }
+ }finally{
+  plan=saved.plan;frame=saved.frame;clean=saved.clean;marker=saved.marker;draw()
+ }
+}
+$('cineFrame').oninput=()=>{cancelAnimationFrame(cineDraw);cineDraw=requestAnimationFrame(previewCameras)}
+function useCamera(key){
+ plan=structuredClone(cinePlan)
+ if(key)plan.camera=structuredClone(cineOptions[key].camera)
+ stop();frame=+$('cineFrame').value;clean=false;marker=false
+ $('clean').classList.remove('active');$('marks').classList.remove('active')
+ sync();change(true);view('camera')
+ $('cineRestore').hidden=!key
+ $('state').textContent=key?'Camera '+key+' applied · Export plan to keep it':'Original camera restored'
+ $('view').scrollIntoView({block:'center'})
+}
+$('cineRestore').onclick=()=>useCamera(null)
+function showOptions(data){
+ stop()
+ cineOptions=data.options
+ $('cineCompare').hidden=false;$('cineCards').replaceChildren()
+ for(const [key,{camera:c,metrics:m,prompt}] of Object.entries(cineOptions)){
+  const card=document.createElement('article')
+  $('cineCards').append(card)
+  const add=(tag,str)=>{const el=document.createElement(tag);el.textContent=str;card.append(el);return el}
+  if(key===data.choice)card.className='pick'
+  add('b',key+' · '+c.lens+' mm'+(key===data.choice?' · Suggested':''))
+  const canvas=add('canvas','');canvas.width=640;canvas.height=360;canvas.id='cine'+key
+  add('small','Height '+c.height+' m · Aim '+c.target+' m')
+  add('p','Track '+c.travel+' m · Dolly '+c.dolly+' m')
+  const g=m.min_margin_pct
+  add('p','Head '+g.head.value+'% · Feet '+g.feet.value+'% · Side '+g.side.value+'% · Look room '+g.look_room.value+'%')
+  const risk=Object.entries(m.possible_occlusion)
+  add('p',m.cropped_frames+' frames at crop risk · '+(risk.map(([label,x])=>label+' overlap risk from F'+x.first).join(', ')||'No proxy overlap detected'))
+  const cue=m.first_crop??risk[0]?.[1].first??g.head.frame
+  add('button','Inspect F'+cue).onclick=()=>{$('cineFrame').value=cue;previewCameras()}
+  const use=add('button','Apply '+key);use.className='gold';use.onclick=()=>useCamera(key)
+  const details=add('details',''),summary=document.createElement('summary')
+  summary.textContent='Production prompt';details.append(summary,document.createTextNode(prompt))
+  add('button','Download prompt ↓').onclick=()=>download('data:text/plain;charset=utf-8,'+encodeURIComponent(prompt),'_camera_'+key+'.txt')
+ }
+ previewCameras()
+}
+async function watchCamera(id,restore=false){
+ const rev=revision
+ try{
+  const response=await fetch(id+'/cine')
+  if(!response.ok)throw Error('Camera plan unavailable.')
+  const z=await response.json()
+  if(rev!==revision)return
+  if(restore){
+   plan=z.plan;setPose('a')
+   $('cineBox').scrollIntoView({block:'center'})
+  }
+  $('cineStart').textContent='New camera session'
+  cinePlan=z.plan;cineTask=z.task
+  const data=z.data
+  $('cineDrag').hidden=!!data.decision
+  $('cineText').textContent=data.decision?
+    (data.choice==='hold'?'Hold for review':'Suggested camera '+data.choice)+' · '+data.reason:
+    data.options?'Compare the camera previews while Perplexity reviews the measurements.':id+' · Drag the mint button into Perplexity Local and press Send. Keep this tab open.'
+  if(data.options&&(!cineOptions||data.decision))showOptions(data)
+  if(!data.decision)cineTimer=setTimeout(()=>watchCamera(id),2000)
+ }catch(err){if(rev===revision)$('cineText').textContent=err.message+' Reload to resume.'}
+}
+$('cineStart').onclick=async()=>{
+ resetCine()
+ const rev=revision
+ $('cineStart').disabled=true
+ try{
+  const z=await api('save',plan)
+  if(rev!==revision)return
+  cineID=z.id;history.replaceState(null,'','#'+cineID)
+  await watchCamera(cineID)
+ }catch(err){if(rev===revision)$('cineText').textContent=err.message}
+ finally{if(rev===revision)$('cineStart').disabled=false}
+}
+$('cineDrag').ondragstart=e=>e.dataTransfer.setData('text/plain',cineTask)
+if(/^#st-[0-9a-f]{10}$/.test(location.hash)){
+ cineID=location.hash.slice(1)
+ watchCamera(cineID,true)
 }

@@ -65,6 +65,16 @@ Choose Passage demo in the main desk. Linux, Python 3.11+ with Pillow, FFmpeg (l
 
 Test with `/usr/bin/python3 -EsB -m unittest test_remix`. Local trace files include measured evidence, camera configuration and the recorded recommendation. A CLI trace alone cannot authenticate the agent. Passage is a built-in demo. Live action and supplied mattes use Compare & composite.
 
+## AI Cinematographer
+
+1. Open **3D Blocking**. Stage your action and select **Plan three cameras** below the viewer. Save the resulting private browser link to reopen this camera session while the service is running.
+2. Drag **Drag camera task to Perplexity** into Local and press Send. Leave the tab open. The agent reads the saved plan, proposes three sets of lens, height, aim, lateral track and dolly values, then weighs the measurements. It can recommend a camera or hold the shot for review.
+3. Scrub the synchronized Three.js previews. **Inspect** jumps to a risk or headroom cue. **Apply** puts a camera on the main stage. **Restore original** restores the saved camera. Export the plan to keep edits. Editing the set detaches the old review. Production prompts are downloadable text for a separate generator.
+
+All 144 frames use a 36 mm gate and zero-based numbering. Signed margins sample proxy landmarks. Negative values indicate potential cropping. Prop boxes can overstate obstruction and body yaw only approximates gaze. Inspect the actual action and eyeline. No approval is automatic. Original plans, recommendations and event logs remain local.
+
+For a reproducible fixture run `/usr/bin/python3 -B -m unittest test_cine`. For a live case run `./go CASE cine brief` and follow the returned schema. Every camera proposal must differ from the original and from the other two. Creating a new session preserves the previous record.
+
 ## Stage
 
 Choose 3D blocking to open the offline Three.js stage in Firefox. WebGL 2 required. The example uses four pairs of editable depth marks, measured along the stage axis from the camera origin. Set the actual distances on set. Objects move independently of the marks. Adjust A and B, play the six-second move, check the camera monitor, then use Clean plate to hide the actor and marks. This is a previs guide with a 36 mm gate and a simplified key light. The PNG is a virtual view.

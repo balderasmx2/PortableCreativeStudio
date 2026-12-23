@@ -83,7 +83,7 @@ def command(d,p,args,event):
         op,*rest=args or ['brief']
         if (d/'choice.json').exists():return load(d,'choice.json')
         if op=='brief' and not rest:
-            result=dict(shot=p['shot'],frames=[0,143],goal='Keep the traveler easy to read against the landscape. Weigh edge contrast and mood.',
+            result=dict(shot=p['shot'],frames=[0,143],goal='Keep the traveler easy to read against the landscape. Weigh edge contrast and mood. F0 is first, F1 second. Mean and minimum do not prove a trend or superiority at every frame. Do not claim visual observations.',
              tools=['camera','compare','choose ember "English reason and review cue"','choose tide "English reason and review cue"'],
              scope='Choose the order of camera and compare. Read both before choosing one. Cite the measured contrast and a frame for the editor. No visual claims or approval.')
         elif op=='camera' and not rest:result=coverage(p)

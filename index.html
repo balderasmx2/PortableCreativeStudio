@@ -5,12 +5,29 @@ button[draggable=true]:is(#send,#agent){background:#78eddb;color:#04251f;border:
 button[draggable=true]:is(#send,#agent):hover{background:#a3fff0}
 button[draggable=true]:is(#send,#agent):active{cursor:grabbing}
 button[draggable=true]:is(#send,#agent):focus-visible{outline:3px solid white;outline-offset:4px}
+#cineBox{margin:14px 0;border:1px solid #37675e;background:#131f22;border-radius:12px;padding:16px}
+#cineBox .row{flex-wrap:wrap}#cineBox [hidden]{display:none}#cineDrag{background:#91f1d2;color:#062421;cursor:grab}
+#cineCards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:10px;margin:12px 0}
+#cineCards article{background:#10161c;border:1px solid #36424d;padding:10px;border-radius:10px}
+#cineCards article.pick{border-color:#91f1d2}#cineCards canvas{height:auto;aspect-ratio:16/9;margin:10px 0}
+#cineBox p{margin:9px 0;overflow-wrap:anywhere;line-height:1.55}#cineCards button{margin:5px 5px 5px 0}#cineCards summary{cursor:pointer;padding:6px 0}
+#cineBox a{color:#91f1d2}#cineText{color:#d4e6e5}#cineFrame{flex:1;min-width:100px}
 </style>
 <header><b><em>◈ &nbsp;Portable</em> Creative Studio</b><nav><a style="color:#ffbc68" href="./">← Studio</a><a href="color" target="_blank" rel="noreferrer" style="color:#80e3ce">Color match ↗</a><a href="finish" target="_blank" rel="noreferrer" style="color:#ffbc68">Shot tools ↗</a><a href="review" target="_blank" rel="noreferrer" style="color:#ffbc68">VFX review ↗</a><input aria-label="Shot name" id="name" value="ATRIUM_010"><button id="load">Open plan</button><button id="save" class="gold">Export plan ↓</button></nav></header>
 <main><div class="between"><div><div class="tag">01 &nbsp;/&nbsp; PREVIS &amp; CAMERA</div><h1>Stage blocking</h1></div><small>● LOCAL &nbsp; / &nbsp; 1 UNIT = 1 M</small></div>
 <section><div><div class="box"><div class="between pad"><div class="row"><button class="active" data-view="stage">Stage</button><button data-view="top">Top</button><button data-view="camera">Camera</button></div><div class="row"><button id="marks" class="active">Markers</button><button id="clean">Clean plate</button></div></div>
 <div class="view"><canvas id="view"></canvas><span id="angle">STAGE</span><span id="hint">Drag an object to block · Drag empty space to orbit · Scroll to zoom</span><div id="monitor"><canvas id="cam"></canvas><small>CAM A</small></div></div>
 <div class="row pad"><button id="play">▶</button><small id="tc"></small><input aria-label="Playhead" type="range" min="0" max="143" value="0" id="scrub"><small>6s / 24 fps</small><button id="still">Camera PNG ↓</button></div></div>
+<div id="cineBox">
+<div class="between"><h2>AI Cinematographer</h2><small>PERPLEXITY LOCAL</small></div>
+<p>Compare three camera moves around the same action. Your original plan stays available.</p>
+<div class="row"><button class="gold" id="cineStart">Plan three cameras</button><button hidden draggable="true" id="cineDrag">⠿ Drag camera task to Perplexity ↗</button><button hidden id="cineRestore">Restore original</button></div>
+<p id="cineText" role="status"></p>
+<div id="cineCompare" hidden>
+<div class="row"><small id="cineLabel"></small><input aria-label="Compare cameras at frame" id="cineFrame" type="range" min="0" max="143" value="72"></div>
+<div id="cineCards"></div>
+<p>Minimum margins across F0–143. Negative values indicate crop risk. Prop boxes and body direction approximate obstructions and look room. Inspect the move before committing.</p>
+</div></div>
 <div class="cardrow" id="zones"></div>
 <div class="box pad"><div class="between"><h2>Set notes</h2><small id="state">Example distances · confirm on set</small></div><p id="cue"></p><div id="msg"></div></div>
 </div>

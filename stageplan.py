@@ -30,7 +30,7 @@ def coverage(p):
         t=i/143
         x,d,_=[u+(v-u)*t for u,v in zip(a['a'],a['b'])]
         if d<=c['dolly']*t:warnings.append(i)
-    return dict(horizontal_fov=round(math.degrees(2*math.atan(18/c['lens'])),2),actor_at_or_behind_camera_z=warnings,objects=p['objects'],camera=c,meters=p['meters'],frames=[0,143],note='Planned positions only. Check framing and occlusion by eye.')
+    return dict(horizontal_fov=round(math.degrees(2*math.atan(18/c['lens'])),2),actor_at_or_behind_camera_z=warnings,objects=[dict(label=o['label'],**{k:dict(zip(('lateral_m','depth_m','yaw_degrees'),o[k])) for k in ('a','b')}) for o in p['objects']],camera=c,meters=p['meters'],frames=[0,143],note='A = F0, B = F143. Yaw is rotation. Planned positions only. Check framing and occlusion by eye.')
 
 def report(p):
     return '\n'.join(['# '+p['shot'],'Planning only · 36 mm gate · 16:9 · F0–143 @ 24 fps','Camera '+str(p['camera']),'Key '+str(p['light']),'Paired floor marks from camera origin in metres']+[f'- {l} · {d} m' for l,d in zip(['Red foreground','Yellow performance','Green midground','Blue background'],p['meters'])]+['A → B · lateral metres, depth metres, yaw degrees']+[o['label']+' '+str(o['a'])+' → '+str(o['b']) for o in p['objects']]+['Confirm measured distances, lens, white balance and exposure. Use a neutral textured set. Capture the performance and a clean plate without marks, same light and repeatable camera path. Record contact shadows and a lighting reference.'])

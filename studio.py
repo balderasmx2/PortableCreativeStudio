@@ -1,5 +1,5 @@
 from pathlib import Path
-import light,workbench
+import light,workbench,cine,shlex
 import takes,remix,threading,json,secrets,sys,re,os,subprocess,time
 from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
 from stageplan import validate,coverage,report
@@ -82,7 +82,15 @@ class Desk(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.headers.get('Host')!=host or not self.path.startswith(prefix):return self.send_error(404)
         f=self.path[len(prefix):] or 'home.html'
-        if f=='takes.html?day':f='takes.html'
+        plan_match=re.fullmatch(r'(st-[a-f0-9]{10})/cine',f)
+        if plan_match:
+            d=root/'runs'/plan_match[1]
+            if d.is_symlink() or not (d/'blocking.json').is_file():return self.send_error(404)
+            plan=validate(remix.load(d,'blocking.json'))
+            cmd=shlex.quote(str(root/'go'))+' '+d.name+' cine'
+            task=f'Work offline. First run exactly {cmd} brief once. Use only that same absolute executable and case with cine. Choose three distinct camera alternatives, propose them together, compare measurements and choose A, B, C or hold with an English rationale. Resume existing proposals if any. Never inspect directories or grant clearance. Stop on needs_review or first error.'
+            return self.reply(json.dumps(dict(plan=plan,data=cine.state(d),task=task)).encode())
+        if f=='takes.html?day' :f='takes.html'
         if f=='catalog':return self.reply(json.dumps(workbench.menu()).encode())
         if f=='night.html?relight':f='night.html'
         night=re.fullmatch(r'(tk-[a-f0-9]{10})/(night|relight)/(status|pair[.]webm|protected[.]mp4|night[.]mp4|report[.]json|frames[.]json)',f)
@@ -230,6 +238,10 @@ if __name__=='__main__':
         d=root/'runs'/case
         p=validate(json.loads((d/'blocking.json').read_text()))
         action,*args=cmd or ['brief']
+        if action=='cine':
+            try:print(json.dumps(cine.command(d,p,args,event)))
+            except (ValueError,FileNotFoundError) as ex:sys.exit(str(ex))
+            sys.exit()
         if action=='remix':
             try:print(json.dumps(remix.command(d,p,args,event)))
             except (ValueError,FileNotFoundError) as ex:sys.exit(str(ex))
