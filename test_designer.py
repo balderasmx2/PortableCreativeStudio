@@ -47,3 +47,27 @@ class Designer(unittest.TestCase):
             legacy=stageplan.validate(json.loads((folder/'blocking.json').read_text()))
             self.assertEqual(set(legacy['camera']),set(cine.FIELDS))
             self.assertNotIn('direction',legacy)
+
+    def test_direction_mismatch(self):
+        self.p['direction']='Slow dolly in with a left-to-right arc. Keep the actor centered, full-body framing and ease into the final position.'
+        cases=['35,1.35,.9,.1,.35,0,1,1','50,1.25,.95,.15,.2,5,1,0','24,1.45,.85,.05,.45,-5,1,1']
+        data=self.run_case('design',*cases)
+        self.assertEqual(data,self.run_case('design',*cases))
+        options=data['options']
+        self.assertTrue(all(options[k]['conflicts'] for k in 'ABC'))
+        self.assertEqual(options['C+']['conflicts'],[])
+        self.assertEqual(options['C+']['camera'],dict(options['C']['camera'],arc=5))
+        self.assertEqual(options['C+']['metrics']['cropped_frames'],0)
+        self.assertGreater(options['C+']['metrics']['path_x_forward_m']['143'][0],0)
+        self.assertEqual(self.run_case('choose','C','Wrong arc. Check F143 again.')['choice'],'hold')
+
+    def test_left_arc_and_correction(self):
+        self.p['direction']='A right-to-left arc.'
+        data=self.run_case('design',*self.rows)
+        self.assertEqual(data['checks']['arc_sign'],-1)
+        self.assertEqual(self.run_case('choose','A+','Inspect F143 after reversing the arc.')['choice'],'A+')
+
+    def test_counter_travel(self):
+        self.rows[0]='22,1.3,.9,-1,.1,8,1,1'
+        self.assertTrue(self.run_case('design',*self.rows)['options']['A']['conflicts'])
+        self.assertFalse(cine.constraints({'direction':'Do not arc right.'}))

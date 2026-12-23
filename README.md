@@ -121,3 +121,9 @@ Protected retains original subject RGB up to luma 10, blending smoothly into Nig
 For new footage, keep the import desk running and enable **Keep private copies** before rendering Night. This opt-in step stores three verified media copies in the private case (plate, chosen look, matte). They remain on disk with the case. After the Night review open **Try shadow protection** and drag the mint button into Perplexity Local once. No USB access is needed by the agent for the cached pass.
 
 The agent assesses the prior measurements. With local inputs, `relight protect` waits for the separate render and verification. Repeated calls return the existing result. The agent inspects both cues before recording its recommendation. It can use `relight skip "reason"` to keep the earlier review without rendering. The desk displays the progress and outcome. Without cached sources the request requires editor input. Local workspace permission may still be requested. No automatic approval.
+
+### Camera direction checks
+
+The Slow arc preset asks for camera movement to the right. Studio checks the arc sign and the sampled lateral path across F0–143. It also screens explicit English cues for full-body framing, centering (within 1% of image width), a positive dolly setting and easing. These phrase checks cover a limited vocabulary. Review other instructions manually, especially negations, gaze and artistic intent.
+
+If the only issue is a reversed arc, Studio can offer a separate variant such as **C+**. Only the arc sign changes. The variant must pass the recognized constraints and proxy obstruction screen. Compare motion before applying it. A conflicting new recommendation is recorded as a hold. Earlier agent decisions stay intact with any conflicts shown on reopening.

@@ -1,6 +1,7 @@
 """Offline camera comparisons. Project proxy landmarks in the stage camera basis."""
 import fcntl
 import math
+import re
 from remix import load, put
 from stageplan import validate, coverage, mode, motion_note, camera_position, follows, path_note
 
@@ -134,19 +135,77 @@ def design(values):
         raise ValueError('Use cine design with three groups of eight comma-separated numbers.')
     return [dict(zip(FIELDS+('arc','ease','center'),map(float,row))) for row in rows]
 
+def constraints(p):
+    """Recognize explicit, positive camera cues only. Other direction remains editorial."""
+    text=re.sub(r'[-‐‑–—]+',' ',p.get('direction','').lower())
+    text=' '.join(text.split())
+    if re.search(r"\b(no|not|never|avoid|without|except|don't|instead)\b",text):
+        return {}
+    sides=[]
+    for sign,word,other in [(1,'right','left'),(-1,'left','right')]:
+        if re.search(rf'\b(?:{other} to {word} arc|arc (?:to (?:the )?)?{word}|arc (?:from )?{other} to {word})\b',text):
+            sides.append(sign)
+    rules={}
+    if len(sides)==1:rules['arc_sign']=sides[0]
+    if re.search(r'\bfull body\b',text):rules['full_body']=True
+    if re.search(r'\b(?:actor|subject|body) (?:centered|centred)\b',text):
+        rules['centered']=True
+    if 'dolly in' in text and 'dolly out' not in text:rules['dolly_in']=True
+    if 'ease into' in text:rules['ease']=True
+    return rules
+
+
+def conflicts(rules,p,c,m):
+    issues=[]
+    sign=rules.get('arc_sign')
+    if sign:
+        points=[camera_position(p,c,f/143)[0] for f in range(144)]
+        if sign*c.get('arc',0)<=0 or sign*(points[-1]-points[0])<=0 or any(
+                sign*(b-a)<-1e-8 for a,b in zip(points,points[1:])):
+            issues.append('Expected a '+('rightward' if sign>0 else 'leftward')+' arc throughout the shot.')
+    if rules.get('full_body') and m['cropped_frames']:issues.append('Full-body crop risk.')
+    if rules.get('centered') and m.get('max_actor_offset_pct',0)>1:issues.append('Actor drifts more than 1% from center.')
+    if rules.get('dolly_in') and c['dolly']<=0:issues.append('Expected a forward dolly.')
+    if rules.get('ease') and not c.get('ease'):issues.append('Missing ease into the final position.')
+    return issues
+
+
+def checked_options(p,data):
+    # Derive checks for earlier sessions without rewriting the original decision.
+    rules=constraints(p)
+    if not rules or not data.get('options'):return data
+    options={}
+    extras={}
+    for key,source in data['options'].items():
+        if key.endswith('+'):continue
+        c=source['camera']
+        issues=conflicts(rules,p,c,source['metrics'])
+        options[key]=dict(source,conflicts=issues)
+        if len(issues)==1 and rules.get('arc_sign',0)*c.get('arc',0)<0:
+            alt=dict(c,arc=-c['arc'])
+            try:m=measure(p,alt)
+            except ValueError:continue
+            if not conflicts(rules,p,alt,m) and not m['possible_occlusion'] and not any(
+                    r['camera']==alt for r in data['options'].values() if not r.get('derived_from')):
+                extras[key+'+']=dict(camera=alt,metrics=m,prompt=prompt(p,alt),derived_from=key,conflicts=[])
+    return dict(data,options={**options,**extras},checks=rules)
+
+
 def command(d,p,args,event):
     op,*values=args or ['brief']
     with (d/'cine.lock').open('a') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX)
         data=state(d)
         if data.get('decision'):return data
+        data=checked_options(p,data)
         if op=='brief' and not values:
             result=dict(case=d.name,plan=coverage(p),original=measure(p,p['camera']),scope=SCOPE,
                 goal='Keep full body in frame with breathing room. Avoid foreground overlap. Preserve the performance.',
                 instructions='Choose three distinct camera moves or framings. Run cine propose followed by 15 space-separated numbers, A then B then C. Each group is lens_mm (16..100), height_m (0.3..3), aim_height_m (0.3..2), travel_x_m (-2..2), dolly_forward_m (-1..1). Compare the returned evidence. Run cine choose A|B|C|hold "English reason citing frames, risks and a visual check". Hold if none is suitable. Stop on needs_review.',
                 existing=data)
             if p.get('direction'):
-                result.update(director_note=p['direction'],instructions=DESIGN,
+                result.update(director_note=p['direction'],checks=constraints(p),
+                              instructions=DESIGN+' Arc sign +1 requires positive degrees and rightward travel, -1 negative degrees and leftward travel. Do not choose options with conflicts. You may select an available Studio correction such as C+ by exact ID. Hold if all conflict.',
                               goal='Match the requested camera direction. Preserve the performance.')
         elif op=='design' or (op=='propose' and len(values)==15):
             if op=='propose' and p.get('direction'):raise ValueError(DESIGN)
@@ -160,10 +219,19 @@ def command(d,p,args,event):
                 raise ValueError('Use the recorded proposals or start a new plan.')
             options={k:dict(camera=c,metrics=measure(p,c),prompt=prompt(p,c)) for k,c in zip('ABC',cameras)}
             result=dict(case=d.name,frames=[0,143],scope=SCOPE,options=options,clearance=False)
+            result=checked_options(p,result)
             put(d,'cine.json',result)
-        elif op=='choose' and len(values)==2 and values[0] in ('A','B','C','hold') and 20<=len(values[1].strip())<=1800:
+        elif op=='choose' and len(values)==2 and values[0] in ('A','B','C','A+','B+','C+','hold') and 20<=len(values[1].strip())<=1800:
             if not data:raise ValueError('Propose three cameras first.')
-            result=dict(data,choice=values[0],reason=values[1],decision='needs_review',clearance=False)
+            key,reason=values
+            if key!='hold':
+                if key not in data['options']:raise ValueError('Unknown camera. Use an available ID or hold.')
+                issues=data['options'][key].get('conflicts',[])
+                if issues:
+                    reason='Camera '+key+' conflicts with the brief. '+' '.join(issues)
+                    data=dict(data,agent_choice=key,agent_reason=values[1])
+                    key='hold'
+            result=dict(data,choice=key,reason=reason,decision='needs_review',clearance=False)
             put(d,'cine.json',result)
         else:raise ValueError('Use cine brief, cine propose with 15 numbers, or cine choose A|B|C|hold "reason".')
         event(d,'cine-'+op,result)

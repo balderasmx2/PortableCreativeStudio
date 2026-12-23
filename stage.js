@@ -309,12 +309,18 @@ function showOptions(data){
  stop()
  cineOptions=data.options
  $('cineCompare').hidden=false;$('cineCards').replaceChildren()
- for(const [key,{camera:c,metrics:m,prompt}] of Object.entries(cineOptions)){
+ for(const [key,{camera:c,metrics:m,prompt,conflicts=[],derived_from}] of Object.entries(cineOptions)){
   const card=document.createElement('article')
   $('cineCards').append(card)
   const add=(tag,str)=>{const el=document.createElement(tag);el.textContent=str;card.append(el);return el}
-  if(key===data.choice)card.className='pick'
-  add('b',key+' · '+c.lens+' mm'+(key===data.choice?' · Suggested':''))
+  if(key===data.choice&&!conflicts.length)card.className='pick'
+  add('b',key+' · '+c.lens+' mm'+(key===data.choice?(conflicts.length?' · Agent pick':' · Suggested'):''))
+  if(derived_from)add('p','Studio variant · Reversed the arc of '+derived_from+'.').className='metric'
+  if(conflicts.length)add('p',conflicts.join(' ')).style.color='#ffbc68'
+  if(m.path_x_forward_m){
+   const dx=m.path_x_forward_m['143'][0]
+   add('p',dx===0?'No net lateral shift':Math.abs(dx*100).toFixed(1)+' cm '+(dx>0?'right':'left')+' at F143')
+  }
   const canvas=add('canvas','');canvas.width=640;canvas.height=360;canvas.id='cine'+key
   add('small','Height '+c.height+' m · Aim '+c.target+' m')
   add('p','Track '+c.travel+' m · Dolly '+c.dolly+' m')
@@ -351,6 +357,15 @@ async function watchCamera(id,restore=false){
   $('cineText').textContent=data.decision?
     (data.choice==='hold'?'Hold for review':'Suggested camera '+data.choice)+' · '+data.reason:
     data.options?'Compare the camera previews while Perplexity reviews the measurements.':id+' · Drag the mint button into Perplexity Local and press Send. Keep this tab open.'
+  const flagged=data.options?.[data.choice]?.conflicts
+  if(flagged?.length){
+   const alt=data.options[data.choice+'+']
+   $('cineText').textContent='Review required · Perplexity chose '+data.choice+'. '+flagged.join(' ')+(alt?' Compare '+data.choice+'+ below. Only the arc sign changed.':'')
+   const detail=document.createElement('details'),title=document.createElement('summary')
+   title.textContent='Original agent reasoning'
+   detail.append(title,document.createTextNode(data.reason))
+   $('cineText').append(detail)
+  }
   if(data.options&&(!cineOptions||data.decision))showOptions(data)
   if(!data.decision)cineTimer=setTimeout(()=>watchCamera(id),2000)
  }catch(err){if(rev===revision)$('cineText').textContent=err.message+' Reload to resume.'}
