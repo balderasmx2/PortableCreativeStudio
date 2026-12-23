@@ -1,8 +1,21 @@
 // Original vector illustrations. These are tool icons, never review evidence.
 function artwork(k,i){
- const palette=[
- ['#514181','#ff9e69'],['#26899a','#ffeab3'],['#708ba8','#ffcc9f'],['#1b326e','#da8198'],['#34225c','#ffac60'],['#215585','#8cede0'],['#84465c','#ffcf87'],['#122952','#5fd3e6'],['#134d55','#d3d57e'],['#56317a','#ffa988'],['#213a59','#7bd8de'],['#90384b','#ffa75c'],['#15164f','#f89679']]
- let [top,bottom]=palette[i],id='a'+i
+ const palette={
+  day:['#514181','#ff9e69'],
+  relight:['#26899a','#ffeab3'],
+  matte:['#708ba8','#ffcc9f'],
+  stage:['#1b326e','#da8198'],
+  world:['#34225c','#ffac60'],
+  lens:['#215585','#8cede0'],
+  film:['#84465c','#ffcf87'],
+  smooth:['#122952','#5fd3e6'],
+  steady:['#134d55','#d3d57e'],
+  transfer:['#56317a','#ffa988'],
+  handheld:['#213a59','#7bd8de'],
+  stop:['#90384b','#ffa75c'],
+  hero:['#15164f','#f89679']
+ }
+ let [top,bottom]=palette[k],id='a'+i
  const repeat=(n,f)=>Array.from({length:n},(_,j)=>f(j)).join('')
  const mountain='<path d="M0 96L55 70 84 83 149 46 186 75 205 71 251 96 313 52 342 68 367 57 440 94V175H0Z" fill="#323458" opacity=".65"/><path d="M0 100L76 67 151 107 185 93 238 119 304 88 323 92 376 66 440 86V175H0" fill="#252c46"/><path d="M0 123Q80 88 198 125T440 101V175H0" fill="#131d30"/>'
  const tree=(x,y,h)=>'<path transform="translate('+x+' '+y+') scale('+h+')" fill="#0c1727" d="M0 0L-8 20H-5L-12 33H-7L-14 46H14L7 33H12L5 20H8Z"/>'

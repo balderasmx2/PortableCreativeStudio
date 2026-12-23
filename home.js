@@ -1,17 +1,17 @@
 'use strict'
 const $=id=>document.getElementById(id)
 const tools=[
+ ['stage','Scene','3D Blocking','Block the action in 3D. Save your camera plan for Perplexity to review.','Set dimensions or plan','Open stage','index.html'],
+ ['world','Scene','World Remix','Ask Perplexity which of two worlds keeps the traveler easier to see.','Built-in traveler','Open Passage','passage.html'],
+ ['matte','Scene','Matte Composite','Keep the original performance and check matte edges against a new background.','Plate + version + matte','Import layers','takes.html'],
  ['day','Lighting','Day to Night','Tint and darken the subject to match a night background.','Plate + night version + matte','Import shots','takes.html?day'],
  ['relight','Lighting','Smart Relight','Recover texture in deep shadows and compare three lighting treatments.','Night pass','Review night pass','night.html?relight'],
- ['matte','Scene','Matte Composite','Keep the original subject and check moving edges against a new background.','Plate + version + matte','Import layers','takes.html'],
- ['stage','Scene','3D Blocking','Place your camera, plan a move and check lens coverage in 3D.','Set dimensions or plan','Open stage','index.html'],
- ['world','Scene','World Remix','Compare two landscapes around the same performance in the Passage exercise.','Built-in traveler','Open Passage','passage.html'],
- ['lens','Optics','Lens Lab','Set focus and aperture, soften edges and compare optical treatments.','SDR clip','Open Lens Lab','lens'],
- ['film','Optics','Film Look','Shape grain and vignette in Lens Lab. Compare texture before exporting.','SDR clip','Adjust texture','lens'],
+ ['transfer','Motion','Camera Motion Transfer','Apply movement from a reference shot to another clip.','Clip + motion reference','Match movement','motion'],
  ['smooth','Motion','Motion Repair','Find repeated frames and rebuild stutters with optical flow.','Short clip','Inspect cadence','motion'],
  ['steady','Motion','Stabilizer','Smooth unwanted camera bumps and check the crop at the edges.','Short clip','Stabilize','motion'],
- ['transfer','Motion','Camera Motion Transfer','Apply movement from a reference shot to another clip.','Clip + motion reference','Match movement','motion'],
  ['handheld','Motion','Handheld','Add subtle drift or documentary shake with a repeatable camera path.','Short clip','Shape movement','motion'],
+ ['lens','Optics','Lens Lab','Set focus and aperture, soften edges and compare optical treatments.','SDR clip','Open Lens Lab','lens'],
+ ['film','Optics','Film Look','Shape grain and vignette in Lens Lab. Compare texture before exporting.','SDR clip','Adjust texture','lens'],
  ['stop','Timing','Stop Motion','Hold poses on twos or threes while keeping selected gestures at full speed.','Progressive CFR clip','Set timing','stop']
 ]
 $('scene').innerHTML=artwork('hero',12)
@@ -43,11 +43,16 @@ for(const [i,[key,group,name,desc,need,label,target]] of tools.entries()){
  else card.querySelector('.input').append(key==='stage'?' · Sample loaded':' · Demo')
  $('grid').append(card)
 }
-for(const group of ['All',...new Set(tools.map(t=>t[1]))]){
+const workflow=new Set(['stage','world','matte','day','relight','transfer'])
+for(const group of ['All','AI workflow',...new Set(tools.map(t=>t[1]))]){
  const b=button($('filters'),group,()=>{
   for(const node of $('filters').children)node.setAttribute('aria-pressed',node===b)
   let count=0
-  for(const c of $('grid').children)if(!(c.hidden=group!=='All'&&c.dataset.group!==group))count++
+  for(const card of $('grid').children){
+   const visible=group==='AI workflow'?workflow.has(card.dataset.tool):group==='All'||card.dataset.group===group
+   card.hidden=!visible
+   if(visible)count++
+  }
   $('count').textContent=count+' of '+tools.length
  })
 }
