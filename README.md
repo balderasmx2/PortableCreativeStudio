@@ -2,6 +2,17 @@
 
 Local shot development for video editors, built by Gilberto Balderas. Keep the performance while changing the world around it. Compare a generated take with the plate, restore the subject and audition a separate relight. Perplexity Portable Computer Local directs tool calls and records a recommendation. An editor makes the final decision.
 
+## Adaptive conform with Performance Priority
+
+Choose **Adaptive conform** on Home and select the original plate and the AI take in one local folder. No matte is needed. Use 16:9 progressive SDR clips, 5–6,000 frames, up to UHD. The plate sets timing. Export the aligned ProRes 422 HQ or the shot-by-shot auto crop, both picture only.
+
+Before starting the desk, set `CREATIVE_LANDMARK_PYTHON` to an absolute path to a trusted local Python with OpenCV and MediaPipe Solutions (tested with 0.10.18 and bundled models). Alternatively save that single path in `priority-python.local` beside `go`. This optional worker uses local files. Standard Auto conform works without it.
+
+- Local landmarks guide patch searches. Eyes and lips carry the strongest weights, followed by face and fingertips, hands, body and nearby detail. Nearby detail cannot identify a prop.
+- Each shot tests the existing alignment, original geometry, translation and a smoothed similarity correction. One third of sites score candidates. Thin evidence keeps the previous alignment for review. Geometry moves the whole image. It cannot restore a changed expression or independently move limbs.
+- The table compares decoded uncropped renders at shared plate positions. A previous standard result requires matching source metadata, hashes, frame mapping and a verified output hash. Otherwise the comparison uses the original AI take. Lower median distance is better. Region counts vary with visibility and match quality. These sites also inform selection, so the results describe this pair only.
+- Click regression markers and review edges and gestures. Drag the case into Perplexity Local for a recommendation. The editor retains final judgment.
+
 ## Try it on Linux
 
 Use a Linux desktop with Firefox, Zenity, FFmpeg and ffprobe in /usr/bin, Python 3.11 or later with Pillow in /usr/bin/python3, and Python venv support. FFmpeg needs H.264 including libx264rgb, VP9 and ProRes encoders. The 3D stage requires WebGL 2. On Ubuntu 24.04 the system packages include python3-pil, python3-venv, ffmpeg and zenity. Use a trusted local folder with write access. Unzip first.

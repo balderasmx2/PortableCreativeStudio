@@ -17,3 +17,4 @@ PROJECT_STATE.md
 *.pt
 *.pkl
 audit.json
+priority-python.local

@@ -93,7 +93,7 @@ class Desk(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.headers.get('Host')!=host or not self.path.startswith(prefix):return self.send_error(404)
         f=self.path[len(prefix):] or 'home.html'
-        if f in ('performance.html?conform','performance.html?demo'):f='performance.html'
+        if f in ('performance.html?conform','performance.html?adaptive','performance.html?demo'):f='performance.html'
         if f=='performance-latest':
             cases=[d for d in (root/'runs').glob('??-*') if re.fullmatch('(?:pt|cf)-[a-f0-9]{10}',d.name) and not d.is_symlink() and (d/'results.json').is_file()]
             latest=max(cases,key=lambda d:(d/'results.json').stat().st_mtime).name if cases else None
@@ -217,10 +217,10 @@ class Desk(BaseHTTPRequestHandler):
                 paths=None
                 if body.get('demo') is not True:
                     files=folders[body['batch']]
-                    keys=('plate','a') if body.get('mode')=='conform' else ('plate','a','matte')
+                    keys=('plate','a') if body.get('mode') in ('conform','adaptive') else ('plate','a','matte')
                     paths={k:files[body['roles'][k]] for k in keys}
                     takes.check(len(set(paths.values()))==len(keys) and all(p.is_file() and not p.is_symlink() for p in paths.values()),'Select distinct files for every required role.')
-                return self.reply(json.dumps(performance.start(root,paths,busy,event)).encode())
+                return self.reply(json.dumps(performance.start(root,paths,busy,event,body.get("mode")=="adaptive")).encode())
             if self.path==prefix+'lighting-demo':
                 import lighting_demo
                 takes.check(busy.acquire(False),'A render is already running.')

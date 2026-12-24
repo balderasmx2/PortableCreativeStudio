@@ -364,6 +364,9 @@ def evidence(d,meta,rows,shots):
                 worse=flags('WORSE'),residual=flags('RESIDUAL'),unverified=flags('UNVERIFIED'),
                 corrected=sum(r['method'] in ('drift','constant') for r in rows),
                 clearance=False,scope='Picture only. No mask or pixel lock. Real AI frames only. Native median patch errors use shared high-correlation sites within an 8 px search on the uncropped output, minimum four per frame. Sparse and biased toward matching detail. Check faces, occlusions and failed fits. Full frame uses replicated edges. Auto crop changes framing per shot.')
+    if (d/'adaptive.json').exists():
+        report['adaptive']=load(d,'adaptive.json')
+        report['corrected']=sum(not np.allclose(np.array(r['affine']),np.diag([ref['w']/meta[1]['w'],ref['h']/meta[1]['h'],1])[:2]) for r in rows)
     put(d,'results.json',report)
     progress(d,'Ready',len(rows),len(rows))
 
@@ -390,9 +393,14 @@ def run(d):
     idx,shots=timing(d,meta)
     fits=fit_all(d,idx)
     rows=plan(meta,idx,shots,fits)
+    priority=(d/'priority.json').is_file()
+    if priority:
+        import adaptive
+        adaptive.refine_case(d,files,meta,rows,shots)
     put(d,'plan.json',dict(shots=shots,rows=rows))
     render(d,files,meta,rows)
     qc(d,files,meta[0],rows,fits)
+    if priority:adaptive.compare(d,files,meta,rows,fits)
     for path,m in zip(files,meta):check(fa.sha(path)==m['sha256'],'Source changed')
     evidence(d,meta,rows,shots)
 

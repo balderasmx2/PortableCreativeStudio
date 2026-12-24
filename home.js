@@ -40,7 +40,7 @@ for(const [i,[key,group,name,desc,need,label,target]] of tools.entries()){
    $('relightLink').textContent=select.value?label+' →':'Start from plate →'
   }
  }else link(actions,label+' →',target)
- if(key==='performance'){link(actions,'Auto conform','performance.html?conform');link(actions,'Try demo','performance.html?demo')}else if(!['stage','world'].includes(key))button(actions,'Try demo',()=>launch(key,target,'demo')).setAttribute('aria-label','Try '+name+' demo')
+ if(key==='performance'){link(actions,'Adaptive conform','performance.html?adaptive');link(actions,'Auto conform','performance.html?conform');link(actions,'Try demo','performance.html?demo')}else if(!['stage','world'].includes(key))button(actions,'Try demo',()=>launch(key,target,'demo')).setAttribute('aria-label','Try '+name+' demo')
  else card.querySelector('.input').append(key==='stage'?' · Sample loaded':' · Demo')
  $('grid').append(card)
 }

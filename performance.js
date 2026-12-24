@@ -11,12 +11,12 @@ async function request(url,data){
  return z
 }
 function setWorkflow(){
- const two=$('workflow').value==='conform'
+ const two=$('workflow').value!=='lock'
  $('matte').required=!two;$('maskLabel').hidden=two
- $('hint').textContent=two?'Match timing and framing across cuts. Export aligned and auto-cropped ProRes HQ versions.':'Use equal frame counts, size and fps. Export a lossless RGB lock and a separate relight.'
+ $('hint').textContent=$('workflow').value==='adaptive'?'Test several transforms per shot. Prioritize eyes, lips, hands and body with local MediaPipe. Export two ProRes HQ versions.':two?'Match timing and framing across cuts. Export aligned and auto-cropped ProRes HQ versions.':'Use equal frame counts, size and fps. Export a lossless RGB lock and a separate relight.'
 }
 $('workflow').onchange=setWorkflow
-$('workflow').value=location.search==='?conform'?'conform':'lock'
+$('workflow').value=location.search==='?adaptive'?'adaptive':location.search==='?conform'?'conform':'lock'
 setWorkflow()
 $('pick').onclick=async()=>{
  try{
@@ -78,6 +78,30 @@ $('play').onclick=()=>video.paused?video.play().catch(fail):video.pause()
 $('frame').oninput=e=>seek(+e.target.value)
 $('next').onclick=()=>seek(+$('frame').value+1)
 $('back').onclick=()=>seek(+$('frame').value-1)
+function priority(a){
+ $('compare').hidden=false
+ $('headline').textContent='Review adaptive alignment'
+ $('reference').textContent=a.reference.startsWith('cf-')?'Prior':'AI'
+ if(/^cf-[a-f0-9]{10}$/.test(a.reference)){
+  $('previous').href='performance.html#'+a.reference
+  $('previous').target='_blank'
+  $('previous').style.display='inline-block'
+ }
+ const names={native:'Native detail',eyes:'Eyes',lips:'Lips',face:'Face',hands:'Hands',fingers:'Fingers',contact:'Near fingers',body:'Body',context:'Context'}
+ for(const [key,r] of Object.entries(a.regions)){
+  const tr=document.createElement('tr')
+  const value=r.before?100*(r.after-r.before)/r.before:null
+  const delta=value===null?'—':(value>0?'+':'')+value.toFixed(1)+'%'
+  for(const x of [names[key],r.frames,r.before.toFixed(3),r.after.toFixed(3),delta]){
+   const cell=document.createElement('td');cell.textContent=x;tr.append(cell)
+  }
+  tr.lastChild.className=r.before>=r.after?'good':'warn'
+  $('pairedTable').append(tr)
+ }
+ const r=a.regions.native
+ $('compareTitle').textContent=r?'Median error · '+r.before+' → '+r.after+' px':'Insufficient matching detail'
+ $('comparison').textContent=(r?'Compared with '+a.reference+' on '+r.frames+' frames. '+r.better+' improved. '+r.worse_025+' worsened by over 0.25 px. ':'')+a.frames_with_priority+' frames with matched priority regions. '+Object.entries(a.actions).map(([k,n])=>k+' × '+n).join(' · ')
+}
 function display(z){
  const r=z.results
  cf=id.startsWith('cf-')
@@ -95,25 +119,26 @@ function display(z){
   $('views').append(b)
  })
  $('views').firstChild.click()
- for(const [value,name] of cf?[[r.verified+' / '+count,'Frames with native matches'],[(r.before??'—')+' → '+(r.after??'—'),'Median patch error · px'],[((r.crop_max-1)*100).toFixed(2)+'%','Maximum crop zoom']]:[[r.verified+' / '+count,'Frames verified'],[r.opaque.toLocaleString('en-US'),'Opaque pixels checked'],[r.changed,'RGB changes inside lock']]){
+ for(const [value,name] of cf?[[r.verified+' / '+count,'Frames with native matches'],[(r.before??'—')+' → '+(r.after??'—'),'Raw AI → aligned · median px'],[((r.crop_max-1)*100).toFixed(2)+'%','Maximum crop zoom']]:[[r.verified+' / '+count,'Frames verified'],[r.opaque.toLocaleString('en-US'),'Opaque pixels checked'],[r.changed,'RGB changes inside lock']]){
   const div=document.createElement('div'),val=document.createElement('strong')
   val.textContent=value;div.append(val,name);$('facts').append(div)
  }
  if(cf){
-  $('flags').textContent=r.holds.length+' holds · '+r.unused.length+' unused AI frames. '+r.unverified.length+' frames without enough matches. '+r.worse.length+' increased by over 0.25 px.'
+  $('flags').textContent=r.holds.length+' holds · '+r.unused.length+' unused AI frames. '+r.unverified.length+' frames without enough matches. '+r.worse.length+' worsened by over 0.25 px vs raw AI.'
   shots=r.shots
   $('shot').hidden=false
-  for(const s of r.shots)$('shot').add(new Option('Shot '+s.shot+' · F'+s.start+'–'+(s.end-1)+' · '+s.unverified+' unverified',s.start))
+  for(const s of r.shots)$('shot').add(new Option('Shot '+s.shot+' · F'+s.start+'–'+(s.end-1)+(s.action?' · '+s.action:'')+' · '+s.unverified+' unverified',s.start))
   $('shot').onchange=()=>seek(+$('shot').value)
+  if(r.adaptive){priority(r.adaptive);$('intro').textContent='Adaptive conform · '+$('intro').textContent}
   $('info').textContent=r.corrected+' frames adjusted. Aligned keeps plate framing and extends exposed edges. Auto crop zooms each shot to hide borders. Check faces, gestures and cut points.'
  }
  if(!cf)$('flags').textContent=(r.global_fit.error?'Full-frame match inconclusive. ':'')+(r.shifted.length?r.shifted.length+' frames shifted. ':'No consistent subject shift. ')+r.repaired.length+' AI frames rebuilt. '+r.after_dips.length+' remaining AI cadence alerts.'
- const risks=cf?[['Residual',r.residual],['Worse',r.worse],['Unverified',r.unverified.filter((f,i,a)=>!i||f>a[i-1]+1)],['Hold',r.holds],['Skip',r.skips]]:[['Plate dip',r.plate_dips],['AI dip',r.ai_dips],['Plate cut?',r.plate_cuts],['AI cut?',r.ai_cuts],['Weak fit',r.weak],['Rebuilt',r.repaired]]
+ const risks=cf?[[r.adaptive?.reference.startsWith('cf-')?'Worse vs prior':'Paired regression',z.regressions||[]],['Residual',r.residual],['Worse vs AI',r.worse],['Unverified',r.unverified.filter((f,i,a)=>!i||f>a[i-1]+1)],['Hold',r.holds],['Skip',r.skips]]:[['Plate dip',r.plate_dips],['AI dip',r.ai_dips],['Plate cut?',r.plate_cuts],['AI cut?',r.ai_cuts],['Weak fit',r.weak],['Rebuilt',r.repaired]]
  for(const [label,frames] of risks)for(const f of frames.slice(0,4)){
   const b=document.createElement('button');b.textContent=label+' F'+f;b.onclick=()=>seek(f);$('marks').append(b)
  }
  if(!cf)$('info').textContent='1:1 timing  /  F0–'+(count-1)+'\nRGB lock preserves opaque plate pixels. Protected adjusts lighting and shadows. Compare both in motion.'
- $('scope').textContent=r.scope
+ $('scope').textContent=r.scope+(r.adaptive?' '+r.adaptive.scope:'')
  for(const [file,name] of cf?[['matched.mov','Aligned ProRes HQ'],['framed.mov','Auto crop ProRes HQ'],['map.csv','Frame map'],['results.json','QC report']]:[['locked.mov','RGB lock MOV'],['protected.mp4','Protected MP4'],['map.csv','Frame map'],['results.json','QC report']]){
   const a=document.createElement('a');a.href=id+'/'+file;a.download=id+'-'+file;a.textContent=name+' ↓';$('downloads').append(a)
  }
