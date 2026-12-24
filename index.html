@@ -66,6 +66,6 @@ button[draggable=true]:is(#send,#agent):focus-visible{outline:3px solid white;ou
 <div id="screen" hidden><canvas width="960" height="540" id="boardMonitor"></canvas></div>
 <div class="row"><button id="boardPlay" class="gold">▶ Play cut</button><small id="boardTC">F000</small><input id="boardTime" type="range" min="0" max="143" value="0" aria-label="Cut frame"><button id="boardReset">Reload saved cut</button><button id="boardCSV">Shot list ↓</button><button id="boardJSON">Camera JSON ↓</button><button id="boardSheet">Board PNG ↓</button></div>
 <p id="boardNotes"></p>
-<small>Click a panel to inspect. ± transfers one frame to or from the next shot. Edits stay local until exported. Check eyelines, screen direction and occlusion on set.</small>
+<small>Hold fixes the camera while action continues. Follow tracks the subject. Click a panel to inspect. ± transfers one frame to or from the next shot. Edits stay local until exported. Check eyelines, screen direction and occlusion on set.</small>
 </dialog>
 <input type="file" hidden id="file" accept=".json"><script type="module" src="stage.js"></script></html>

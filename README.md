@@ -152,3 +152,11 @@ Each case preserves a local event history. For a reproducible offline check
 run `/usr/bin/python3 -EsB -m unittest test_storyboard`. The fixture exercises
 timing, locked and moving poses, input rejection and single-write review.
 Previsualization requires a human check of sightlines and physical clearance.
+
+For the board CLI, separate shots with spaces, for example
+`board plan wide:56:push medium:32:hold ots:28:slide reverse:28:follow`.
+A quoted list can also use commas or semicolons. Always quote semicolons
+in a shell. **Hold** locks position and aim at the first frame of that shot
+while the scene keeps moving. **Follow** tracks the subject. They look the
+same on a stationary subject. **Push** closes distance and **slide** shifts
+the camera laterally.

@@ -25,7 +25,7 @@ export function installBoard({api,read,stop,tell,restore,load,paint}){
   grid.replaceChildren()
   cut.rows.forEach((row,i)=>{
    const el=document.createElement('article')
-   el.innerHTML='<div class="between"><strong></strong><small></small></div><canvas width="480" height="270"></canvas><div class="between"><small></small><select aria-label="Camera movement"><option>follow</option><option>slide</option><option>push</option></select></div><div class="row"></div><details><summary>Shot prompt</summary><p></p></details>'
+   el.innerHTML='<div class="between"><strong></strong><small></small></div><canvas width="480" height="270"></canvas><div class="between"><small></small><select aria-label="Camera movement"><option>hold</option><option>follow</option><option>slide</option><option>push</option></select></div><div class="row"></div><details><summary>Shot prompt</summary><p></p></details>'
    grid.append(el)
    el.querySelector('strong').textContent=String(i+1).padStart(2,'0')+'   '+labels[row.angle]
    el.querySelector('p').textContent=row.prompt

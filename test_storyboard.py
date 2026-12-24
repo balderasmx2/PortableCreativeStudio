@@ -38,3 +38,26 @@ class Board(unittest.TestCase):
             self.assertFalse(call('review','Check F42')['clearance'])
             with self.assertRaises(ValueError):call('review','Replace')
             self.assertEqual(events,['board-brief','board-plan','board-review'])
+
+    def test_tripod_keeps_action_clock(self):
+        self.p['objects'][0]['b']=self.p.pop('motion')['held']['Actor']
+        rows=b.build(self.p,['master:48','medium:48:hold','close:48:follow'])['rows']
+        path=rows[1]['path']
+        self.assertEqual([f['frame'] for f in path],list(range(48,96)))
+        self.assertEqual(path[0]['aim'][0],b.point(self.p['objects'][0],48)[0])
+        for key in ('position','aim'):
+            self.assertTrue(all(f[key]==path[0][key] for f in path))
+            self.assertNotEqual(rows[2]['path'][0][key],rows[2]['path'][-1][key])
+
+    def test_plan_separators(self):
+        for args in [['wide:56:push,medium:32:hold;ots:28:slide reverse:28:follow'],
+                     ['wide:56:push,','medium:32:hold',';','ots:28:slide','reverse:28:follow']]:
+            with tempfile.TemporaryDirectory() as t:
+                def call(*items):
+                    return b.command(Path(t),self.p,list(items),lambda *_:None)
+                with self.assertRaises(ValueError):
+                    call('plan','wide:48,close:48,hero:48:spin')
+                self.assertEqual(b.state(Path(t)),{})
+                out=call('plan',*args)
+                self.assertEqual([r['end'] for r in out['rows']],[56,88,116,144])
+                self.assertEqual(out['rows'][1]['move'],'hold')

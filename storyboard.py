@@ -55,17 +55,22 @@ def build(p, specs):
     rows = []
     first = 0
     for spec in specs:
-        m = re.fullmatch(r'([a-z]+):([0-9]{1,3})(?::(follow|push|slide))?',str(spec))
+        m = re.fullmatch(r'([a-z]+):([0-9]{1,3})(?::(follow|push|slide|hold))?',str(spec))
         if not m or m[1] not in ANGLES or not 6 <= int(m[2]) <= 144:
-            raise ValueError('Expected angle:frames:move, at least six frames per shot.')
+            raise ValueError('Use angle:frames:move, e.g. wide:48:hold. Minimum 6 frames. Moves: hold, follow, push, slide.')
         angle,n,move = m[1],int(m[2]),m[3] or 'follow'
         end = first+n
         if end > 144:
             raise ValueError('Total must be 144 frames.')
-        path = [camera(p,angle,f,move,(f-first)/(n-1)) for f in range(first,end)]
+        if move == 'hold':
+            tripod = camera(p,angle,first,move,0)
+            path = [dict(tripod,frame=f) for f in range(first,end)]
+        else:
+            path = [camera(p,angle,f,move,(f-first)/(n-1)) for f in range(first,end)]
+        motion = 'locked camera and aim, action continues' if move=='hold' else move+' relative to the subject'
         subject = {'ots':'over the actor’s shoulder toward the crate','insert':'crate detail',
                    'reverse':'from the crate toward the actor'}.get(angle,'actor')
-        prompt = (f"{angle.upper()} • {subject}, {path[0]['lens']} mm, {move} relative to the subject. "
+        prompt = (f"{angle.upper()} • {subject}, {path[0]['lens']} mm, {motion}. "
                   f"Match {p['light']['source']} at {p['light']['kelvin']} K. "
                   f"Preserve blocking, pose and props from F{first} through F{end-1}.")
         rows.append(dict(angle=angle,start=first,end=end,frames=n,move=move,
@@ -89,9 +94,11 @@ def command(d,p,args,event):
         if args == ['brief']:
             out = dict(case=d.name,stage=coverage(p),lenses_mm={k:v[0] for k,v in ANGLES.items()},
                        plan=data.get('plan'),review=data.get('review'),
-                       workflow='Choose 3–8 shots for a readable six-second edit. Run board plan ANGLE:FRAMES:MOVE ... with total exactly 144 frames, each at least 6. Moves follow, push or slide relative to subject. OTS looks from actor to crate. Reverse looks back. One actor. Resume any saved plan. Then board review "English rationale, source frames and manual checks". Planning data only. Stop if reviewed.')
+                       workflow='Choose 3–8 shots for a readable six-second edit. Run board plan ANGLE:FRAMES:MOVE ... with total exactly 144 frames, each at least 6. Separate shots with spaces, e.g. board plan wide:60:push medium:48:hold close:36:follow. Use hold for a fixed tripod with ongoing action. Other moves are follow, push or slide relative to subject. OTS looks from actor to crate. Reverse looks back. One actor. Resume any saved plan. Then board review "English rationale, source frames and manual checks". Planning data only. Stop if reviewed.')
         elif args[:1] == ['plan'] and not data:
-            out = build(p,args[1:])
+            # Split only received arguments. Never interpret shell syntax.
+            shots = re.split(r'[\s,;]+', ' '.join(args[1:]).strip(' ,;'))
+            out = build(p,shots)
             for row in out['rows']:
                 path = row.pop('path')
                 row.update(camera_in=path[0],camera_last=path[-1])
