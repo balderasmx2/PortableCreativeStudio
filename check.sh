@@ -5,4 +5,4 @@ cd -- "$(dirname "$0")"
 for tool in lens motion stop; do
  (cd modules/$tool; ../../.venv/bin/python -B -m unittest discover)
 done
-.venv/bin/python -B -m unittest transfer_checks
+.venv/bin/python -B -m unittest transfer_checks conform_checks

@@ -1,7 +1,7 @@
 'use strict'
 const $=id=>document.getElementById(id)
 const tools=[
- ['performance','Scene','Performance Transfer','Check frame alignment, fix eligible repeats and restore the original subject.','Plate + AI take + matte','Start transfer','performance.html'],
+ ['performance','Scene','Performance Transfer','Conform raw AI footage to the edit. Add a matte to restore the subject on matched shots.','Plate + AI take · optional matte','Start transfer','performance.html'],
  ['stage','Scene','3D Blocking','Design cameras and cut a six-second storyboard with Perplexity on one 3D set.','Set dimensions or plan','Open stage','index.html'],
  ['world','Scene','World Remix','Ask Perplexity which of two worlds keeps the traveler easier to see.','Built-in traveler','Open Passage','passage.html'],
  ['matte','Scene','Matte Composite','Keep the original performance and check matte edges against a new background.','Plate + version + matte','Import layers','takes.html'],
@@ -40,7 +40,7 @@ for(const [i,[key,group,name,desc,need,label,target]] of tools.entries()){
    $('relightLink').textContent=select.value?label+' →':'Start from plate →'
   }
  }else link(actions,label+' →',target)
- if(key==='performance')link(actions,'Try demo','performance.html?demo');else if(!['stage','world'].includes(key))button(actions,'Try demo',()=>launch(key,target,'demo')).setAttribute('aria-label','Try '+name+' demo')
+ if(key==='performance'){link(actions,'Auto conform','performance.html?conform');link(actions,'Try demo','performance.html?demo')}else if(!['stage','world'].includes(key))button(actions,'Try demo',()=>launch(key,target,'demo')).setAttribute('aria-label','Try '+name+' demo')
  else card.querySelector('.input').append(key==='stage'?' · Sample loaded':' · Demo')
  $('grid').append(card)
 }
@@ -126,8 +126,8 @@ fetch('performance-latest').then(r=>r.json()).then(({id})=>{
  v.onseeked=()=>{
   const c=document.createElement('canvas');c.width=960;c.height=540
   const ctx=c.getContext('2d')
-  ctx.drawImage(v,0,0,480,540,0,0,480,540)
-  ctx.drawImage(v,1440,540,480,540,480,0,480,540)
+  const w=v.videoWidth/2,h=v.videoHeight/2;ctx.drawImage(v,0,0,w/2,h,0,0,480,540)
+  ctx.drawImage(v,w*1.5,h,w/2,h,480,0,480,540)
   ctx.fillStyle='#91f1d2';ctx.fillRect(479,0,2,540)
   $('scene').replaceChildren(c)
  }

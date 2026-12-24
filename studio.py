@@ -93,15 +93,17 @@ class Desk(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.headers.get('Host')!=host or not self.path.startswith(prefix):return self.send_error(404)
         f=self.path[len(prefix):] or 'home.html'
+        if f in ('performance.html?conform','performance.html?demo'):f='performance.html'
         if f=='performance-latest':
-            cases=[d for d in (root/'runs').glob('pt-*') if re.fullmatch('pt-[a-f0-9]{10}',d.name) and not d.is_symlink() and (d/'results.json').is_file()]
+            cases=[d for d in (root/'runs').glob('??-*') if re.fullmatch('(?:pt|cf)-[a-f0-9]{10}',d.name) and not d.is_symlink() and (d/'results.json').is_file()]
             latest=max(cases,key=lambda d:(d/'results.json').stat().st_mtime).name if cases else None
             return self.reply(json.dumps(dict(id=latest)).encode())
-        match=re.fullmatch(r'(pt-[a-f0-9]{10})/(status|review.webm|locked.mov|protected.mp4|map.csv|results.json)',f)
+        match=re.fullmatch(r'((?:pt|cf)-[a-f0-9]{10})/(status|matched.mov|framed.mov|review.webm|locked.mov|protected.mp4|map.csv|results.json)',f)
         if match:
             d=root/'runs'/match[1]
             name=match[2]
             if d.is_symlink() or not (d/'progress.json').is_file():return self.send_error(404)
+            if name not in ('status','review.webm','map.csv','results.json','matched.mov','framed.mov','protected.mp4','locked.mov'):return self.send_error(404)
             z=performance.status(d)
             if name=='status':return self.reply(json.dumps(z).encode())
             path=d/name
@@ -111,7 +113,9 @@ class Desk(BaseHTTPRequestHandler):
             self.send_header('Content-Length',str(path.stat().st_size))
             self.end_headers()
             import shutil
-            with path.open('rb') as file:shutil.copyfileobj(file,self.wfile)
+            try:
+                with path.open('rb') as file:shutil.copyfileobj(file,self.wfile)
+            except (BrokenPipeError,ConnectionResetError):pass
             return
         board_match=re.fullmatch(r'(st-[a-f0-9]{10})/board',f)
         if board_match:
@@ -213,8 +217,9 @@ class Desk(BaseHTTPRequestHandler):
                 paths=None
                 if body.get('demo') is not True:
                     files=folders[body['batch']]
-                    paths={k:files[body['roles'][k]] for k in ('plate','a','matte')}
-                    takes.check(len(set(paths.values()))==3 and all(p.is_file() and not p.is_symlink() for p in paths.values()),'Select three distinct files.')
+                    keys=('plate','a') if body.get('mode')=='conform' else ('plate','a','matte')
+                    paths={k:files[body['roles'][k]] for k in keys}
+                    takes.check(len(set(paths.values()))==len(keys) and all(p.is_file() and not p.is_symlink() for p in paths.values()),'Select distinct files for every required role.')
                 return self.reply(json.dumps(performance.start(root,paths,busy,event)).encode())
             if self.path==prefix+'lighting-demo':
                 import lighting_demo
@@ -275,7 +280,7 @@ if __name__=='__main__':
         print(url,flush=True)
         if not os.getenv('HEADLESS'):subprocess.Popen(['firefox','--new-tab',url])
         server.serve_forever()
-    elif re.fullmatch('pt-[a-f0-9]{10}',case):
+    elif re.fullmatch('(?:pt|cf)-[a-f0-9]{10}',case):
         d=root/'runs'/case
         if d.is_symlink() or not d.is_dir():sys.exit('Unknown transfer case')
         try:print(json.dumps(performance.command(d,cmd,event)))

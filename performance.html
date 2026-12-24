@@ -7,18 +7,20 @@
 <h1>Performance Transfer Engine</h1><p id="intro">Keep the original action in a new environment. Your plate and matte stay on the same frame clock.</p>
 <main><section id="setup">
 <small>01 &nbsp; / &nbsp; SOURCE LAYERS</small><h2>Start with one shot</h2>
-<p>Choose a folder with three matching SDR clips. Use the original frame rate, frame count and size. No audio is copied.</p>
+<p>Choose a local folder. Use two SDR videos for automatic conform or add a matte for a pixel lock on an already matched take. Both workflows are picture only.</p>
+<label>Workflow<select id="workflow"><option value="conform">Auto conform · two clips, no mask</option><option value="lock">Performance lock · matched inputs + matte</option></select></label>
+<p id="hint">Match timing and framing across cuts. Export aligned and auto-cropped ProRes HQ versions.</p>
 <nav><button class="primary" id="pick">Choose local folder</button><button id="sample">▶ Try the built-in demo</button></nav>
-<form hidden id="inputs"><hr><label>Original plate<select id="plate" required></select></label><label>AI version<select id="a" required></select></label><label>Subject matte · white keeps the original<select id="matte" required></select></label><button class="primary">Analyze &amp; render both versions →</button></form>
+<form hidden id="inputs"><hr><label>Original plate<select id="plate" required></select></label><label>AI version<select id="a" required></select></label><label id="maskLabel">Subject matte · white keeps the original<select id="matte" required></select></label><button class="primary">Analyze &amp; render both versions →</button></form>
 </section>
 <p id="error" role="alert"></p>
 <section id="working" hidden><h2 id="phase">Preparing</h2><progress id="progress"></progress><p>Frame Aligner → Frame Fixer → Performance Lock → Protected relight → Decode verification</p></section>
 <div id="layout" hidden>
-<section><nav id="views"></nav><canvas width="1920" height="1080" id="monitor"></canvas>
+<section><nav id="views"></nav><nav id="wipeBar" hidden>Plate / Aligned<input type="range" aria-label="Wipe" id="wipe" value="50"></nav><canvas width="1920" height="1080" id="monitor"></canvas>
 <nav><button id="play">▶ Play</button><button id="back">−1</button><input type="range" id="frame" aria-label="Frame" min="0" value="0"><button id="next">+1</button><output id="counter"></output></nav>
 <div id="facts"></div><nav id="downloads"></nav></section>
-<aside><small>REVIEW &nbsp; / &nbsp; HUMAN DECISION</small><h2 id="headline">Check the moving edges</h2><p id="flags"></p><nav id="marks"></nav><p id="info"></p>
+<aside><small>REVIEW &nbsp; / &nbsp; HUMAN DECISION</small><h2 id="headline">Check the moving edges</h2><p id="flags"></p><nav id="marks"></nav><select hidden id="shot" aria-label="Jump to shot"></select><p id="info"></p>
 <button class="primary" draggable="true" id="drag">Drag to Perplexity ↗</button><p id="notes">Drop into Local chat and send. Leave this page open for the recommendation.</p>
-<details><summary>What is actually locked?</summary><p id="scope"></p></details></aside></div>
-</main><footer>Preview is compressed. Inspect the RGB MOV at native resolution. No automatic clearance.</footer>
+<details><summary>Measurement limits</summary><p id="scope"></p></details></aside></div>
+</main><footer>Preview is compressed. Inspect the MOV files at native resolution. No automatic clearance.</footer>
 <script src="performance.js"></script></html>

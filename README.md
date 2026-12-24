@@ -25,7 +25,7 @@ Keep the terminal open. The service prints a private loopback URL and opens Fire
 3. Drag the green button into Perplexity Portable Computer Local and send. The agent chooses frames to inspect and recommends Locked, Protected or Hold based on recorded measurements. The recommendation returns to the page. Only the editor can release the result.
 4. Export the lossless RGB MOV, the separately relit H.264 MP4, the CSV map or the JSON report. Both versions are also available in the finishing source menu. Keep the source audio separately.
 
-Use one short, progressive, square-pixel SDR shot at a time, 5–600 frames, 16:9, up to UHD and 1.5 billion plate pixels total. All three inputs must share native size, CFR, start at zero and have equal counts. Timing is frame-index locked. Pre-conform mismatched takes separately. Processing is local and needs disk space for a lossless intermediate.
+For the masked RGB lock, use one short, progressive, square-pixel SDR shot at a time, 5–600 frames, 16:9, up to UHD and 1.5 billion plate pixels total. All three inputs must share native size, CFR, start at zero and have equal counts. Timing is frame-index locked. Pre-conform mismatched takes separately. Processing is local and needs disk space for a lossless intermediate.
 
 - Frame Aligner screens full-frame registration. Subject edge matching controls a translation-only correction. A change of environment can defeat global registration. A shift requires matching evidence in at least 70% of frames. Check replicated borders and matte edges.
 - Frame Fixer measures the plate and AI rendition. Only eligible periodic dips on the AI layer use CPU optical flow. Source performance samples stay untouched. Cuts and isolated dips require editor review.
@@ -174,3 +174,43 @@ in a shell. **Hold** locks position and aim at the first frame of that shot
 while the scene keeps moving. **Follow** tracks the subject. They look the
 same on a stationary subject. **Push** closes distance and **slide** shifts
 the camera laterally.
+
+## Auto conform without a matte
+
+Open **Performance Transfer → Auto conform**. Choose a local folder, assign
+the reference plate and the AI take and select **Analyze & render both versions**.
+The plate supplies the output clock, frame count, size and starting timecode
+when present. Use picture-only sources or keep the original sound separately.
+
+- Cut detection and per-shot monotonic matching select existing AI frames.
+  Unequal frame counts and rates are supported. The map records repeated,
+  skipped and unused frames. No frames are synthesized. An underconstrained
+  match is a review item.
+- Matched features estimate rotation, translation, scale and camera drift.
+  Each shot gets an identity, constant or smoothed correction. A weak shot
+  or a correction requiring more than 10% zoom keeps its base framing.
+- **Aligned** keeps the reference canvas and replicates pixels at exposed
+  edges. **Auto crop** uses a constant centered zoom per shot to hide those
+  edges. Both deliverables are silent 10-bit ProRes 422 HQ MOVs. Source
+  precision and missing picture content cannot be recovered by encoding.
+- Use **Wipe**, the shot menu and frame alerts. The 640×360 preview tiles
+  are for navigation. QC compares the decoded uncropped MOV and AI source
+  against the plate using the same native patch locations. At least four
+  high-correlation sites must pass a local ±8 px search. Errors are medians
+  over those sites and then over measurable frames. The score can miss
+  altered faces, nonrigid motion or unmatched regions. Unverified frames,
+  regressions above 0.25 px and residual medians above 2 px need inspection.
+- Drag the review task into Perplexity Local. The agent selects evidence
+  frames and recommends aligned, cropped or hold. The editor decides.
+  The downloads include a zero-based CSV and a JSON report. Shot ends are
+  exclusive. The frame map affine is the uncropped AI-to-plate transform.
+  Apply zoom about the output center for the cropped variant.
+
+Use corresponding edits with the same shot order. Inputs are 16:9 SDR
+Rec.709 or untagged (assumed Rec.709), square-pixel, progressive CFR,
+320–3840 pixels wide, 5–6000 frames per file. Use matching cut counts and
+split unmatched edits. Search is bounded, intended for local differences
+in timing, small rotations and scale changes. Keep several GB free for
+two masters and analysis data. A matte is still required for RGB lock.
+Run the maskless fixtures with
+`.venv/bin/python -B -m unittest conform_checks`.
