@@ -167,7 +167,7 @@ $('view').onpointermove=e=>{
 }
 $('view').onpointerup=$('view').onpointercancel=()=>drag=null
 $('view').onwheel=e=>{if(mode!=='camera'){e.preventDefault();radius=T.MathUtils.clamp(radius+e.deltaY*.01,5,24);dirty=true}}
-function draw(){
+function draw(override=null){
  const r=$('view').getBoundingClientRect(),aspect=r.width/r.height
  const W=Math.min(1700,Math.round(r.width*devicePixelRatio)),H=Math.round(W/aspect)
  if(main.domElement.width!==W||main.domElement.height!==H)main.setSize(W,H,false)
@@ -191,6 +191,13 @@ function draw(){
  cam.fov=360/Math.PI*Math.atan(10.125/c.lens)
  const track=motionMode()==='tracking'||c.center
  cam.lookAt(track?actor.position.x:0,c.target,track?actor.position.z:-plan.meters[1]);cam.updateProjectionMatrix();cam.updateMatrixWorld()
+ if(override){
+  cam.position.set(...override.position);cam.lookAt(...override.aim)
+  cam.fov=360/Math.PI*Math.atan(10.125/override.lens);cam.updateProjectionMatrix()
+  lines.visible=rig.visible=helper.visible=grid.visible=false
+  preview.render(scene,cam)
+  return
+ }
  rig.position.copy(cam.position);rig.quaternion.copy(cam.quaternion)
  const pos=[]
  for(const side of [-1,1]){
@@ -387,3 +394,15 @@ if(/^#st-[0-9a-f]{10}$/.test(location.hash)){
  cineID=location.hash.slice(1)
  watchCamera(cineID,true)
 }
+
+import {installBoard} from './board.js'
+installBoard({api,read:()=>plan,stop,tell,restore:()=>draw(),
+ load:p=>{plan=p;setPose('a');change()},
+ paint:(canvas,shot)=>{
+  const saved=[frame,marker,clean]
+  try{
+   frame=shot.frame;marker=clean=false;draw(shot)
+   canvas.getContext('2d').drawImage($('cam'),0,0,canvas.width,canvas.height)
+  }finally{[frame,marker,clean]=saved}
+ }
+})

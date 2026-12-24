@@ -20,9 +20,18 @@ button[draggable=true]:is(#send,#agent):focus-visible{outline:3px solid white;ou
 #cineBox h2{font-size:21px}#designBadge{color:#91f1d2}#cineBox button:disabled{opacity:.65}
 #cineBox .row{gap:8px}#pathNote{color:#91f1d2}#cineCards .metric{color:#91f1d2}
 #cineCards article{min-width:0}#cineCards details{line-height:1.55;overflow-wrap:anywhere}
+#board{background:#11161c;color:white;border:1px solid #454c55;border-radius:16px;width:min(1180px,96vw);padding:22px;max-height:94vh}
+#board::backdrop{background:#040608dc}#board .row,#board .between{flex-wrap:wrap}
+#board p{line-height:1.5;overflow-wrap:anywhere;color:#c5cbd3}
+#boardGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px;margin:16px 0}
+#boardGrid article{border:1px solid #36404c;background:#1b222b;border-radius:10px;padding:10px}
+#boardGrid article.current{border-color:#ffbc68}#board canvas{width:100%;display:block;height:auto;cursor:pointer;border-radius:6px;margin:8px 0}
+#boardGrid button{padding:5px 8px}#boardGrid small{color:#b6c3ce}#boardGrid select{width:auto}
+#boardDrag{background:#93efcf;color:#09221b;cursor:grab}#board button:disabled{opacity:.4}
+#screen{max-width:600px;margin:auto}#boardTime{flex:1;min-width:100px}
 </style>
 <header><b><em>◈ &nbsp;Portable</em> Creative Studio</b><nav><a style="color:#ffbc68" href="./">← Studio</a><a href="color" target="_blank" rel="noreferrer" style="color:#80e3ce">Color match ↗</a><a href="finish" target="_blank" rel="noreferrer" style="color:#ffbc68">Shot tools ↗</a><a href="review" target="_blank" rel="noreferrer" style="color:#ffbc68">VFX review ↗</a><input aria-label="Shot name" id="name" value="ATRIUM_010"><button id="load">Open plan</button><button id="save" class="gold">Export plan ↓</button></nav></header>
-<main><div class="between"><div><div class="tag">01 &nbsp;/&nbsp; PREVIS &amp; CAMERA</div><h1>Stage blocking</h1></div><small>● LOCAL &nbsp; / &nbsp; 1 UNIT = 1 M</small></div>
+<main><div class="between"><div><div class="tag">01 &nbsp;/&nbsp; PREVIS &amp; CAMERA</div><h1>Stage blocking</h1></div><button class="gold" id="openBoard">Shot list &amp; storyboard ↗</button></div>
 <section><div><div class="box"><div class="between pad"><div class="row"><button class="active" data-view="stage">Stage</button><button data-view="top">Top</button><button data-view="camera">Camera</button></div><div class="row"><button id="marks" class="active">Markers</button><button id="clean">Clean plate</button></div></div>
 <div class="view"><canvas id="view"></canvas><span id="angle">STAGE</span><span id="hint">Drag an object to block · Drag empty space to orbit · Scroll to zoom</span><div id="monitor"><canvas id="cam"></canvas><small>CAM A</small></div></div>
 <div class="row pad"><button id="play">▶</button><small id="tc"></small><input aria-label="Playhead" type="range" min="0" max="143" value="0" id="scrub"><small>6s / 24 fps</small><button id="still">Camera PNG ↓</button></div></div>
@@ -51,4 +60,12 @@ button[draggable=true]:is(#send,#agent):focus-visible{outline:3px solid white;ou
 <label>Source<select id="soft"><option>Softbox</option><option>Hard sun</option><option>Window</option></select></label>
 <hr><button class="gold wide" id="remix">Render Passage from this plan →</button><p>Stylized 2D preview uses actor X / depth, lens and camera move. The 2D version approximates arcs and parallax. Yaw, light and props stay in the plan only.</p><button class="wide" id="report">Save for Post Supervisor</button><button id="agent" draggable="true" class="wide">⠿ &nbsp; Drag set check to Perplexity ↗</button><p>Save first. The agent can inspect distances and lens coverage. Confirm physical measurements on set.</p></div></section>
 <footer><small>Preview only · proxy geometry · no depth inference</small><small id="lens"></small></footer></main>
+<dialog id="board">
+<div class="between"><div><div class="tag" id="boardTag">PREVIS</div><h2>Shot list &amp; storyboard</h2></div><div class="row"><button draggable="true" id="boardDrag">Drag to Perplexity ↗</button><button id="boardClose">Close ×</button></div></div>
+<p id="boardStatus" role="status"></p><div id="boardGrid"></div>
+<div id="screen" hidden><canvas width="960" height="540" id="boardMonitor"></canvas></div>
+<div class="row"><button id="boardPlay" class="gold">▶ Play cut</button><small id="boardTC">F000</small><input id="boardTime" type="range" min="0" max="143" value="0" aria-label="Cut frame"><button id="boardReset">Reload saved cut</button><button id="boardCSV">Shot list ↓</button><button id="boardJSON">Camera JSON ↓</button><button id="boardSheet">Board PNG ↓</button></div>
+<p id="boardNotes"></p>
+<small>Click a panel to inspect. ± transfers one frame to or from the next shot. Edits stay local until exported. Check eyelines, screen direction and occlusion on set.</small>
+</dialog>
 <input type="file" hidden id="file" accept=".json"><script type="module" src="stage.js"></script></html>

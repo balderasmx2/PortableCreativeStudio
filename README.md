@@ -127,3 +127,28 @@ The agent assesses the prior measurements. With local inputs, `relight protect` 
 The Slow arc preset asks for camera movement to the right. Studio checks the arc sign and the sampled lateral path across F0–143. It also screens explicit English cues for full-body framing, centering (within 1% of image width), a positive dolly setting and easing. These phrase checks cover a limited vocabulary. Review other instructions manually, especially negations, gaze and artistic intent.
 
 If the only issue is a reversed arc, Studio can offer a separate variant such as **C+**. Only the arc sign changes. The variant must pass the recognized constraints and proxy obstruction screen. Compare motion before applying it. A conflicting new recommendation is recorded as a hold. Earlier agent decisions stay intact with any conflicts shown on reopening.
+
+## Shot list & storyboard
+
+Open **3D Blocking → Shot list & storyboard**. A new local case snapshots the
+active set. The eight example panels use the same performer, prop positions
+and lighting, with a new camera for each angle. The base camera move stays
+in the stage plan. Locked objects keep pose A. The held B pose is only used
+when you unlock the object.
+
+1. Drag **Drag to Perplexity** into Portable Computer Local and send. Leave
+   the board open. The agent chooses 3–8 angles, their durations and relative
+   moves. The first preview is a template. The saved cut and review appear
+   here as the agent records them.
+2. Play six seconds or scrub F0–143. Check screen direction, framing, the
+   actor and the crate. Over-shoulder and reverse are single-actor setups.
+   Source time continues across cuts. Camera moves restart at each cut.
+3. Reorder shots, transfer a frame between neighbors or change movement.
+   These drafts stay in the browser. Export before closing or reloading.
+   Download a PNG contact sheet, CSV with prompts or JSON with the stage
+   and 144 camera samples. The CSV uses exclusive out points at 24 fps.
+
+Each case preserves a local event history. For a reproducible offline check
+run `/usr/bin/python3 -EsB -m unittest test_storyboard`. The fixture exercises
+timing, locked and moving poses, input rejection and single-write review.
+Previsualization requires a human check of sightlines and physical clearance.
