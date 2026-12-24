@@ -175,6 +175,10 @@ function display(z){
  for(const [file,name] of cf?[['matched.mov','Aligned ProRes HQ'],['framed.mov','Auto crop ProRes HQ'],['map.csv','Frame map'],['results.json','QC report']]:[['locked.mov','RGB lock MOV'],['protected.mp4','Protected MP4'],['map.csv','Frame map'],['results.json','QC report']]){
   const a=document.createElement('a');a.href=id+'/'+file;a.download=id+'-'+file;a.textContent=name+' ↓';$('downloads').append(a)
  }
+ if(z.resume){
+  $('drag').textContent='Drag to resume in Perplexity ↗'
+  $('notes').textContent='Inspection saved. Resume the recommendation without rendering again.'
+ }
  $('drag').ondragstart=e=>e.dataTransfer.setData('text/plain',z.task)
  video.loop=video.muted=true
  fetch(id+'/review.webm').then(r=>r.blob()).then(blob=>video.src=URL.createObjectURL(blob)).catch(fail)

@@ -73,6 +73,9 @@ def status(d):
                         data['local_risks'][key]=dict(frame=i,delta_px=round(delta,4),sites=n)
                 data['task']+=' Inspect regional peaks even when native regressions are empty. Single-site results are weak leads.'
             data['task']+=' Compare the previous and adaptive measurements using only paired sites. Use paired_comparison.outcome for each regression. Keep raw AI flags separate. Check sparse regions. Contact is a fingertip proximity estimate.'
+            if (d/'inspected.json').is_file() and 'decision' not in data:
+                data['resume']=True
+                data['task']=f'Offline, run {cmd} resume once. Use only its compact table for this inspected case. A missing pair is unverified. Compare frame medians separately from single regional sites. Pick one of aligned, cropped or hold and record it with the exact choose syntax returned. Cite frame IDs and a manual check in English. No uploads, directory inspection, visual claims or approval. Stop on needs_review or first error.'
     return data
 
 
@@ -84,7 +87,19 @@ def command(d,args,event):
         info=z['results']
         cf=d.name.startswith('cf-')
         choices=('aligned','cropped','hold') if cf else ('locked','protected','hold')
-        if args==['brief'] and cf:
+        if args==['resume'] and info.get('adaptive'):
+            ids=remix.load(d,'inspected.json')
+            checked=remix.load(d,'checked.json')
+            pairs=remix.load(d,'paired.json')
+            def delta(p):
+                if not p:return dict(outcome='unverified')
+                n,b,a=p
+                return dict(sites=n,previous_px=b,current_px=a,outcome='better' if a<b else 'worse' if a>b else 'equal')
+            out=dict(case=d.name,reference=info['adaptive']['reference'],native=info['adaptive']['regions'].get('native'),
+                     inspected=[dict(frame=i,native=delta(checked[i].get('paired')),regional_alerts={k:delta(p) for k,p in pairs[i].items() if k!='native' and p[2]>p[1]+.25}) for i in ids],
+                     next_commands=[f'{shlex.quote(str(d.parents[1]/"go"))} {d.name} choose {k} "REPLACE WITH REASON AND FRAME IDS"' for k in choices],
+                     instructions='Use one command. Replace the quoted placeholder. No clearance.')
+        elif args==['brief'] and cf:
             summary={k:v for k,v in info.items() if k not in ['shots','holds','skips','unused','worse','residual','unverified']}
             summary['alerts']={k:dict(count=len(info[k]),sample=info[k][:8]) for k in ['holds','skips','unused','worse','residual','unverified']}
             summary['shots']=[{k:shot[k] for k in ['shot','start','end','method','action','unverified','review','weak','zoom'] if k in shot} for shot in info['shots'] if shot['review'] or shot['weak']][:32]
@@ -108,9 +123,11 @@ def command(d,args,event):
                     r['paired_comparison']=dict(reference=info['adaptive']['reference'],sites=pair[0],previous_px=pair[1],current_px=pair[2],delta_px=round(pair[2]-pair[1],5),outcome='worse' if pair[2]>pair[1] else 'better' if pair[2]<pair[1] else 'equal') if pair else None
             out=dict(case=d.name,frames=[rows[i] for i in ids],note='Native sparse patch error in plate pixels on uncropped render. None is unverified. Native before/after and WORSE refer to raw AI. For comparisons with a previous render use ONLY paired_comparison. Positive delta means worse.' if cf else 'Best is a proxy edge correlation. dx/dy are applied native shifts. Dark percentages count luma <= 5 on opaque pixels.')
             remix.put(d,'inspected.json',ids)
-        elif len(args)==3 and args[0]=='choose' and args[1] in choices and 0<len(args[2].strip())<=3200:
+        elif len(args)>=3 and args[0] in ('choose','review','select') and args[1] in choices:
+            reason=' '.join(args[2:]).strip()
+            takes.check(0<len(reason)<=3200 and 'REPLACE WITH REASON' not in reason,'Write your own reason with frame IDs and checks, up to 3200 characters.')
             takes.check((d/'inspected.json').exists(),'Inspect frames first.')
-            out=dict(choice=args[1],reason=args[2],decision='needs_review',clearance=False)
+            out=dict(choice=args[1],reason=reason,decision='needs_review',clearance=False)
             remix.put(d,'decision.json',out)
         else:raise ValueError('Use brief, inspect FRAME ..., or choose '+ '|'.join(choices)+' with a reason.')
         event(d,'transfer-'+args[0],out)
