@@ -1,6 +1,30 @@
 # Portable Creative Studio
 
-Local shot development for video editors, built by Gilberto Balderas. Keep the performance while changing the world around it. Compare a generated take with the plate, restore the subject and audition a separate relight. Perplexity Portable Computer Local directs tool calls and records a recommendation. An editor makes the final decision.
+**Does the AI take still match the original performance?** Compare the two shots frame by frame, correct small shifts, and check the result before exporting ProRes. Built by video editor Gilberto Balderas.
+
+[Install on Linux](#try-it-on-linux) · [Try a sample](#try-a-sample) · [Explore the tools](#tools-and-outputs)
+
+![Horse at frame 241 with the original, AI version, aligned result and auto crop alongside the Perplexity Local recommendation](docs/screenshots/review.png)
+
+## Horse and HorseAI · A real edit without a matte
+
+The AI take changes the setting. The editor needs to know whether the face and hands still line up. On a Dell GB10, **Perplexity Portable Computer Local** inspected six flagged frames and recommended the **Aligned** render for human review. The editor can jump to each marker, check the shot in motion and choose what to export.
+
+Across 27 shots, 1,925 of 2,098 frames had enough shared measurement points to compare Adaptive Conform with Local Performance Warp. Median alignment error fell from **0.3138 to 0.2390 pixels** (23.8% lower). The remaining 173 frames were excluded from that comparison.
+
+### Zoom in on the performance
+
+![Magnified eye detail at frame 241 comparing Adaptive Conform on the left with Local Performance Warp on the right](docs/screenshots/loupe.png)
+
+At **F241**, select **Aligned** and click the eyelid to open this side-by-side view. Across 18 matched points in the frame, median error fell from 0.8131 to 0.5888 pixels. Play the surrounding frames to check the blink.
+
+A frame can improve overall while a fingertip drifts. At **F507**, median error fell across 11 matched points, yet one finger measurement rose from 1.63 to 2.20 pixels. That is a reason to inspect the hand in motion. Alignment metrics alone cannot establish performance fidelity.
+
+## Try a sample
+
+![Creative Studio home with the original and AI take, Start transfer, Guided demo and the tool library](docs/screenshots/home.png)
+
+After [setup](#try-it-on-linux), choose **Guided demo → Run the built-in matte example** to explore a synthetic example without supplying footage. For the workflow shown above, use **Start transfer** with your own original and AI take. The Horse screenshots come from a local project. The clips are private.
 
 ## Start with two clips
 
@@ -12,7 +36,7 @@ Use the timeline to jump to alerts. Orange marks regional measurements, red mark
 
 ## Local Performance Warp
 
-On Home choose **Local Performance Warp**. Select the plate and AI take from one folder. This workflow uses the same local MediaPipe interpreter described below. It requires no matte. For an A/B test run **Adaptive conform** first with the same pair. A matching frame map and verified Adaptive ProRes enable the comparison. If unavailable the table explicitly uses raw AI instead.
+On Home, select **Start transfer** to open **Local Performance Warp**. Select the plate and AI take from one folder. This workflow uses the same local MediaPipe interpreter described below. It requires no matte. For an A/B test run **Adaptive conform** first with the same pair. A matching frame map and verified Adaptive ProRes enable the comparison. If unavailable the table explicitly uses raw AI instead.
 
 1. Keep the Adaptive timing and camera transform. Estimate small residual displacements on a regular grid with extra samples near matched performance landmarks.
 2. Require local agreement, fade the correction near borders, limit it to 1.5 plate pixels, and smooth within shot boundaries. Manual frames or insufficient support retain the global solution. Resample directly from the AI source.
