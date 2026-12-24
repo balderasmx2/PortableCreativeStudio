@@ -1,6 +1,7 @@
 Portable Creative Studio
 Copyright 2026 Gilberto Balderas
 
+Frame Aligner registration routines are adapted from Gilberto Balderas’s PortableFrameAligner under Apache 2.0.
 The bundled Lens Lab, Motion and Stop Motion tools have been adapted for this suite.
 Motion includes material adapted from offline-frame-fixer. See modules/motion/NOTICE.
 The included Three.js module is provided under the MIT license. See vendor/LICENSE.

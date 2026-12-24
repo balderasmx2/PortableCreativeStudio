@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Performance Transfer • Creative Studio</title>
+<style>
+*{box-sizing:border-box}body{background:#0a0e12;color:#f4f6fb;margin:0 auto;width:min(94%,1480px);font:15px/1.5 system-ui,sans-serif}header,nav,.line{display:flex;gap:10px;align-items:center;flex-wrap:wrap}header,.line{justify-content:space-between}header{padding:19px 0;border-bottom:1px solid #29333b}a,button,select{color:inherit;font:600 13px system-ui;text-decoration:none;background:#1b252e;border:1px solid #35434d;border-radius:7px;padding:11px 14px;cursor:pointer}a:hover,button:hover,button.active{border-color:#90efd3;color:#90efd3}small,output{font:12px monospace;color:#91efd2;letter-spacing:1px}h1{font-size:clamp(28px,3vw,46px);letter-spacing:-.05em;margin:22px 0 6px}p{color:#b5c0ce;margin:6px 0 18px;overflow-wrap:anywhere}section,aside{padding:20px;border:1px solid #2a353f;background:#111820;border-radius:14px}main{margin:20px 0}.primary,.primary:hover{background:#91efd2;color:#09231f}select{display:block;width:100%;margin:6px 0 18px}label{font-weight:600}#layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(290px,28%);gap:18px}canvas{display:block;width:100%;margin:14px 0;background:black;border-radius:7px}progress,input{accent-color:#91efd2;flex:1;min-width:60px}progress{width:100%}h2{font-size:20px;margin:8px 0}#facts{display:grid;grid-template-columns:repeat(3,1fr);margin:16px 0;gap:8px}#facts div{border:1px solid #38424a;border-radius:8px;padding:10px;color:#aebccb;font-size:12px}strong{display:block;color:white;font-size:clamp(17px,2vw,26px)}#flags{color:#ffcc8f}#drag{width:100%;cursor:grab;padding:16px}aside p{font-size:14px}#setup{max-width:740px}#marks button{padding:6px 8px}#info{font:13px/1.55 monospace}#error{color:#ffb58c}footer{padding:16px 0;color:#9aabbd;font-size:13px}[hidden]{display:none!important}@media(max-width:930px){#layout{grid-template-columns:1fr}section,aside{padding:12px}}
+</style>
+<header><a href="./">← Creative Studio</a><small id="case">LOCAL &nbsp; / &nbsp; PICTURE ONLY</small><a href="performance.html">＋ New transfer</a></header>
+<h1>Performance Transfer Engine</h1><p id="intro">Keep the original action in a new environment. Your plate and matte stay on the same frame clock.</p>
+<main><section id="setup">
+<small>01 &nbsp; / &nbsp; SOURCE LAYERS</small><h2>Start with one shot</h2>
+<p>Choose a folder with three matching SDR clips. Use the original frame rate, frame count and size. No audio is copied.</p>
+<nav><button class="primary" id="pick">Choose local folder</button><button id="sample">▶ Try the built-in demo</button></nav>
+<form hidden id="inputs"><hr><label>Original plate<select id="plate" required></select></label><label>AI version<select id="a" required></select></label><label>Subject matte · white keeps the original<select id="matte" required></select></label><button class="primary">Analyze &amp; render both versions →</button></form>
+</section>
+<p id="error" role="alert"></p>
+<section id="working" hidden><h2 id="phase">Preparing</h2><progress id="progress"></progress><p>Frame Aligner → Frame Fixer → Performance Lock → Protected relight → Decode verification</p></section>
+<div id="layout" hidden>
+<section><nav id="views"></nav><canvas width="1920" height="1080" id="monitor"></canvas>
+<nav><button id="play">▶ Play</button><button id="back">−1</button><input type="range" id="frame" aria-label="Frame" min="0" value="0"><button id="next">+1</button><output id="counter"></output></nav>
+<div id="facts"></div><nav id="downloads"></nav></section>
+<aside><small>REVIEW &nbsp; / &nbsp; HUMAN DECISION</small><h2 id="headline">Check the moving edges</h2><p id="flags"></p><nav id="marks"></nav><p id="info"></p>
+<button class="primary" draggable="true" id="drag">Drag to Perplexity ↗</button><p id="notes">Drop into Local chat and send. Leave this page open for the recommendation.</p>
+<details><summary>What is actually locked?</summary><p id="scope"></p></details></aside></div>
+</main><footer>Preview is compressed. Inspect the RGB MOV at native resolution. No automatic clearance.</footer>
+<script src="performance.js"></script></html>

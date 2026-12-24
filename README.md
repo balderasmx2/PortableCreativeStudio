@@ -1,10 +1,10 @@
 # Portable Creative Studio
 
-Local shot development for video editors, built by Gilberto Balderas. Block a camera move, test a new setting around a performance, compare lighting, shape motion and finish a shot. Perplexity Portable Computer Local directs tool calls and records a recommendation. An editor makes the final decision.
+Local shot development for video editors, built by Gilberto Balderas. Keep the performance while changing the world around it. Compare a generated take with the plate, restore the subject and audition a separate relight. Perplexity Portable Computer Local directs tool calls and records a recommendation. An editor makes the final decision.
 
 ## Try it on Linux
 
-Use a Linux desktop with Firefox, Zenity, FFmpeg and ffprobe in /usr/bin, Python 3.11 or later with Pillow in /usr/bin/python3, and Python venv support. FFmpeg needs H.264, VP9 and ProRes encoders. The 3D stage requires WebGL 2. On Ubuntu 24.04 the system packages include python3-pil, python3-venv, ffmpeg and zenity. Use a trusted local folder with write access. Unzip first.
+Use a Linux desktop with Firefox, Zenity, FFmpeg and ffprobe in /usr/bin, Python 3.11 or later with Pillow in /usr/bin/python3, and Python venv support. FFmpeg needs H.264 including libx264rgb, VP9 and ProRes encoders. The 3D stage requires WebGL 2. On Ubuntu 24.04 the system packages include python3-pil, python3-venv, ffmpeg and zenity. Use a trusted local folder with write access. Unzip first.
 
     chmod +x go setup.sh check.sh modules/*/go
     ./setup.sh
@@ -18,9 +18,23 @@ Setup installs OpenCV, NumPy and Pillow into a project-only environment from bin
 
 Keep the terminal open. The service prints a private loopback URL and opens Firefox. Each finishing tool opens a separate tab. Return to the main tab to pick another output. Stop the service with Ctrl+C when no renders are active. Do not share session URLs.
 
-## Start with the lighting demo
+## Start with Performance Transfer
 
-1. Click **Try lighting demo**. Studio builds a 48-frame illustrated shot, matte, background and Night baseline on the workstation. No user footage is needed.
+1. In the first card choose **Try demo** for a 48-frame illustrated example, or open **Performance Transfer** and choose a local folder. Assign the original plate, AI version and white-on-black subject matte. Check the proposed roles.
+2. Choose **Analyze & render both versions**. Studio measures the inputs and builds two silent outputs. Play the four-way preview, step frames or jump to a flagged event.
+3. Drag the green button into Perplexity Portable Computer Local and send. The agent chooses frames to inspect and recommends Locked, Protected or Hold based on recorded measurements. The recommendation returns to the page. Only the editor can release the result.
+4. Export the lossless RGB MOV, the separately relit H.264 MP4, the CSV map or the JSON report. Both versions are also available in the finishing source menu. Keep the source audio separately.
+
+Use one short, progressive, square-pixel SDR shot at a time, 5–600 frames, 16:9, up to UHD and 1.5 billion plate pixels total. All three inputs must share native size, CFR, start at zero and have equal counts. Timing is frame-index locked. Pre-conform mismatched takes separately. Processing is local and needs disk space for a lossless intermediate.
+
+- Frame Aligner screens full-frame registration. Subject edge matching controls a translation-only correction. A change of environment can defeat global registration. A shift requires matching evidence in at least 70% of frames. Check replicated borders and matte edges.
+- Frame Fixer measures the plate and AI rendition. Only eligible periodic dips on the AI layer use CPU optical flow. Source performance samples stay untouched. Cuts and isolated dips require editor review.
+- Performance Lock composites the plate wherever alpha equals 255. Studio compares those RGB pixels before encoding and verifies every decoded RGB frame against the composite. This applies to the 8-bit decoded RGB pipeline. Soft edges blend. The Protected grade intentionally changes color. Neither the browser preview nor the MP4 carries the lossless guarantee.
+- Each run lives in its own local folder under runs/. The review commands are `./go CASE brief`, `./go CASE inspect FRAME ...` and `./go CASE choose locked|protected|hold "reason"`. Run `./check.sh` to reproduce the integration tests.
+
+## Lighting demo
+
+1. Click **Lighting demo**. Studio builds a 48-frame illustrated shot, matte, background and Night baseline on the workstation. No user footage is needed.
 2. Drag the mint task to Perplexity Portable Computer in Local mode, then send. Keep external services off. A local workspace permission may be requested. The model is supplied by the desktop app.
 3. The agent decides whether a measured shadow risk warrants another render. It can retain the prior look. If it requests protection, Python and FFmpeg produce a separate version and verify frame count, timing and the unchanged background before encoding.
 4. Compare Locked, Night and Protected. Inspect dark detail and the moving boundary. The evidence is numerical. The agent does not certify realism.
@@ -42,7 +56,7 @@ The private Cars walkthrough used separate supplied footage. Its recorded second
 
 ## Finishing workflow
 
-Choose from 12 tasks across seven desks. Choose **AI workflow** for 3D Blocking, World Remix, Matte Composite, Day to Night, Smart Relight and Camera Motion Transfer. Start with a camera plan, compare settings around the same performance, then review lighting and movement. These tools combine editor controls, local processing and Perplexity recommendations. You can also filter by Scene, Lighting, Motion, Optics or Timing. **Try demo** uses local examples. 3D Blocking opens with a sample plan and World Remix opens the Passage exercise directly. Day to Night starts with a masked composite. Smart Relight lists night passes with an existing baseline. Film Look prioritizes grain and vignette in Lens Lab. Motion Repair, Stabilizer, Handheld and Camera Motion Transfer open their respective modes in Motion. The source picker uses Zenity. Preview generation can take time. Drag a task from the selected desk to Local for its specific agent workflow. Lens Lab and Motion use the shared .venv. The hub, lighting engine and Stop Motion use system Python. Results live under runs/ or modules/TOOL/runs/. A finished export appears on refresh after its checks pass. Keep original audio for silent outputs. Confirm sync, color and edge quality before delivery.
+Choose from 13 tasks. Choose **AI workflow** for Performance Transfer, 3D Blocking, World Remix, Matte Composite, Day to Night, Smart Relight and Camera Motion Transfer. Start with a camera plan, compare settings around the same performance, then review lighting and movement. These tools combine editor controls, local processing and Perplexity recommendations. You can also filter by Scene, Lighting, Motion, Optics or Timing. **Try demo** uses local examples. 3D Blocking opens with a sample plan and World Remix opens the Passage exercise directly. Day to Night starts with a masked composite. Smart Relight lists night passes with an existing baseline. Film Look prioritizes grain and vignette in Lens Lab. Motion Repair, Stabilizer, Handheld and Camera Motion Transfer open their respective modes in Motion. The source picker uses Zenity. Preview generation can take time. Drag a task from the selected desk to Local for its specific agent workflow. Lens Lab and Motion use the shared .venv. The hub, lighting engine and Stop Motion use system Python. Results live under runs/ or modules/TOOL/runs/. A finished export appears on refresh after its checks pass. Keep original audio for silent outputs. Confirm sync, color and edge quality before delivery.
 
 - Lens Lab starts with a manual focus ellipse unless the sample includes a matte. Compare finishes before native export. The optical effects are approximations, not calibrated lens simulation.
 - Motion can use the included CPU flow path. RIFE is optional and requires a separate compatible Practical-RIFE installation with weights, PyTorch and CUDA. Set RIFE_HOME to its trusted directory. Never load untrusted external code or weights. RIFE is not required for the built-in demo.

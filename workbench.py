@@ -22,6 +22,9 @@ def catalog(root=ROOT):
     for case in (root/'runs').glob('??-*'):
         if case.is_symlink():continue
         try:
+            if re.fullmatch('pt-[a-f0-9]{10}',case.name) and (case/'results.json').is_file():
+                for name,digest in read(case/'results.json')['outputs'].items():
+                    if name in ('locked.mov','protected.mp4'):add(case/name,case.name+' · '+name,digest)
             if re.fullmatch('tk-[a-f0-9]{10}',case.name):
                 for sub,file,label in [('relight','protected.mp4','Protected'),('night','night.mp4','Night')]:
                     folder=case/sub
@@ -64,7 +67,7 @@ def menu(root=ROOT):
         if path.name=='night.mp4' and (case/'choice.json').is_file():
             if any((path.parent/file).is_file() for file in ('decision.json','baseline.json')):
                 night=case.name
-        items.append(dict(id=key,label=label,night=night,lighting=case.name if path.name=='protected.mp4' else None))
+        items.append(dict(id=key,label=label,night=night,lighting=case.name if path.name=='protected.mp4' and case.name.startswith('tk-') else None))
     return items
 
 def checked(key,root=ROOT):

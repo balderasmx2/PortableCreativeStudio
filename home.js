@@ -1,6 +1,7 @@
 'use strict'
 const $=id=>document.getElementById(id)
 const tools=[
+ ['performance','Scene','Performance Transfer','Check frame alignment, fix eligible repeats and restore the original subject.','Plate + AI take + matte','Start transfer','performance.html'],
  ['stage','Scene','3D Blocking','Design cameras and cut a six-second storyboard with Perplexity on one 3D set.','Set dimensions or plan','Open stage','index.html'],
  ['world','Scene','World Remix','Ask Perplexity which of two worlds keeps the traveler easier to see.','Built-in traveler','Open Passage','passage.html'],
  ['matte','Scene','Matte Composite','Keep the original performance and check matte edges against a new background.','Plate + version + matte','Import layers','takes.html'],
@@ -14,7 +15,7 @@ const tools=[
  ['film','Optics','Film Look','Shape grain and vignette in Lens Lab. Compare texture before exporting.','SDR clip','Adjust texture','lens'],
  ['stop','Timing','Stop Motion','Hold poses on twos or threes while keeping selected gestures at full speed.','Progressive CFR clip','Set timing','stop']
 ]
-$('scene').innerHTML=artwork('hero',12)
+$('scene').innerHTML=artwork('hero',20)
 let active=false
 const modules=['lens','motion','stop']
 function button(parent,label,action){
@@ -39,11 +40,11 @@ for(const [i,[key,group,name,desc,need,label,target]] of tools.entries()){
    $('relightLink').textContent=select.value?label+' →':'Start from plate →'
   }
  }else link(actions,label+' →',target)
- if(!['stage','world'].includes(key))button(actions,'Try demo',()=>launch(key,target,'demo')).setAttribute('aria-label','Try '+name+' demo')
+ if(key==='performance')link(actions,'Try demo','performance.html?demo');else if(!['stage','world'].includes(key))button(actions,'Try demo',()=>launch(key,target,'demo')).setAttribute('aria-label','Try '+name+' demo')
  else card.querySelector('.input').append(key==='stage'?' · Sample loaded':' · Demo')
  $('grid').append(card)
 }
-const workflow=new Set(['stage','world','matte','day','relight','transfer'])
+const workflow=new Set(['performance','stage','world','matte','day','relight','transfer'])
 for(const group of ['All','AI workflow',...new Set(tools.map(t=>t[1]))]){
  const b=button($('filters'),group,()=>{
   for(const node of $('filters').children)node.setAttribute('aria-pressed',node===b)
@@ -114,3 +115,20 @@ $('exercise').onclick=()=>launch('relight','night.html','demo')
 $('refresh').onclick=refresh
 window.addEventListener('focus',refresh)
 window.addEventListener('pageshow',refresh)
+
+fetch('performance-latest').then(r=>r.json()).then(({id})=>{
+ if(!id)return
+ $('quick').href='performance.html#'+id
+ $('quick').textContent='▶ Last transfer'
+ const v=document.createElement('video')
+ v.muted=true;v.src=id+'/review.webm'
+ v.onloadedmetadata=()=>{v.currentTime=Number.isFinite(v.duration)?v.duration*.48:0}
+ v.onseeked=()=>{
+  const c=document.createElement('canvas');c.width=960;c.height=540
+  const ctx=c.getContext('2d')
+  ctx.drawImage(v,0,0,480,540,0,0,480,540)
+  ctx.drawImage(v,1440,540,480,540,480,0,480,540)
+  ctx.fillStyle='#91f1d2';ctx.fillRect(479,0,2,540)
+  $('scene').replaceChildren(c)
+ }
+}).catch(()=>{})

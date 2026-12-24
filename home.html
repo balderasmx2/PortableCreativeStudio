@@ -26,11 +26,13 @@ article[hidden]{display:none}.art{position:relative}.art svg{width:100%;display:
 footer{border-top:1px solid var(--rule);padding:24px 0;color:var(--muted)}
 @media(max-width:1050px){#grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero p{max-width:60%}}
 @media(max-width:690px){#grid{grid-template-columns:1fr}.hero{padding:150px 19px 24px}.hero svg{height:200px;width:100%}.hero:before{background:linear-gradient(0deg,#111824 calc(100% - 200px),transparent calc(100% - 85px))}.hero p{max-width:none}.hero .actions>*{padding:10px}.row{margin-top:20px}header small{display:none}header b{font-size:16px}header a{font-size:12px;padding:8px}#filters button{padding:7px 9px}.bar nav{gap:7px}.bar select{width:100%}}
+#scene canvas{position:absolute;right:0;top:0;height:100%;width:56%;object-fit:cover;z-index:-2}.hero h1{font-size:clamp(30px,3.4vw,52px)}.hero .primary{background:#91f1d2;color:#082219}
+@media(max-width:690px){#scene canvas{width:100%;height:190px}.hero .actions{gap:6px}}
 </style></head><body>
 <header><div class="logo"><svg width="29" height="28" viewBox="0 0 29 28" fill="none" stroke="#91f1d2" stroke-width="2"><path d="M2 8H22V24H2Z M7 5V3H27V19H25"/><path d="M10 12L16 16L10 20Z" fill="#91f1d2" stroke="none"/></svg><b>Portable <span>Creative Studio</span></b></div><nav><small>● Local workspace</small><a href="takes.html">＋ Import plate &amp; matte</a></nav></header>
-<main><section class="hero"><div id="scene"></div><div class="eyebrow">Featured demo &nbsp; / &nbsp; Perplexity Local</div>
-<h1>Turn day into night.</h1><p>Keep the original performance. Let Perplexity compare shadow detail, then review the lighting yourself.</p>
-<div class="actions"><button class="primary" id="exercise">▶ &nbsp; Try lighting demo</button><a href="#tools">Explore tools ↓</a></div></section>
+<main><section class="hero"><div id="scene"></div><div class="eyebrow">01 &nbsp; / &nbsp; Performance Transfer Engine</div>
+<h1>Keep the performance.<br>Change the world.</h1><p>Check alignment and stutter. Put the original subject back into the AI shot. Compare a pixel-locked master with a separately relit version.</p>
+<div class="actions"><a class="primary" href="performance.html">Open Performance Transfer →</a><a id="quick" href="performance.html?demo">▶ Try demo</a><button id="exercise">Lighting demo</button></div></section>
 <div id="tools" class="row"><h2>Creative tools <span id="count"></span></h2><nav id="filters" aria-label="Filter tools"></nav></div>
 <div class="bar"><nav><label for="source">Finishing source</label><select id="source"><option value="pick">Choose a local clip when opening a tool</option></select><button id="refresh">↻ Refresh</button></nav><a id="last" hidden></a><span id="hint">Used by optics, motion and timing tools.</span></div>
 <div role="status" id="notice"></div><section id="grid" aria-label="Creative tools"></section></main>

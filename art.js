@@ -3,6 +3,7 @@ function artwork(k,i){
  const palette={
   day:['#514181','#ff9e69'],
   relight:['#26899a','#ffeab3'],
+  performance:['#2a5771','#e39365'],
   matte:['#708ba8','#ffcc9f'],
   stage:['#1b326e','#da8198'],
   world:['#34225c','#ffac60'],
@@ -37,6 +38,7 @@ function artwork(k,i){
  art='<rect x="220" width="220" height="170" fill="#1c2258"/><g clip-path="url(#'+id+'half)">'+stars+'<circle cx="318" cy="59" r="20" fill="#deecff"/></g><circle cx="133" cy="68" r="30" fill="#ffe897"/>'+art+line('M220 0V170','#fff')+'<circle cx="220" cy="109" r="10" fill="#fff"/>'+line('M216 106V112M224 106V112','#23254b')
  if(k==='world')art+=ball(361,41,.42)+ball(79,67,.57)
  break
+ case 'performance':art=mountain+stars+ball(220,81)+frame+line('M220 0V170','#91f1d2',2);break
  case 'matte':art='<rect width="440" height="170" fill="url(#'+id+'check)"/><g transform="translate(-24 12)">'+mountain+'</g>'+ball(226,75,1.35)+line('M174 16H278V127H174Z','#9fffe4');break
  case 'relight':art=stars+mountain+'<circle cx="221" cy="85" r="72" fill="url(#'+id+'glow)"/>'+ball(220,81,1.5)+repeat(38,j=>line('M'+(j*4+282)+' 137v-'+(6+Math.abs(Math.sin(j*.29)*29)+j%5*3),'#ffd497',2));break
  case 'lens':art='<g filter="url(#'+id+'blur)">'+mountain+repeat(12,j=>ball(j*41,48+j*17%64,.6))+'</g>'+ball(220,81)+frame;break

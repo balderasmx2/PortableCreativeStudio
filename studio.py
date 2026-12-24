@@ -1,5 +1,5 @@
 from pathlib import Path
-import light,workbench,cine,shlex,storyboard
+import performance,light,workbench,cine,shlex,storyboard
 import takes,remix,threading,json,secrets,sys,re,os,subprocess,time
 from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
 from stageplan import validate,coverage,report
@@ -93,6 +93,26 @@ class Desk(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.headers.get('Host')!=host or not self.path.startswith(prefix):return self.send_error(404)
         f=self.path[len(prefix):] or 'home.html'
+        if f=='performance-latest':
+            cases=[d for d in (root/'runs').glob('pt-*') if re.fullmatch('pt-[a-f0-9]{10}',d.name) and not d.is_symlink() and (d/'results.json').is_file()]
+            latest=max(cases,key=lambda d:(d/'results.json').stat().st_mtime).name if cases else None
+            return self.reply(json.dumps(dict(id=latest)).encode())
+        match=re.fullmatch(r'(pt-[a-f0-9]{10})/(status|review.webm|locked.mov|protected.mp4|map.csv|results.json)',f)
+        if match:
+            d=root/'runs'/match[1]
+            name=match[2]
+            if d.is_symlink() or not (d/'progress.json').is_file():return self.send_error(404)
+            z=performance.status(d)
+            if name=='status':return self.reply(json.dumps(z).encode())
+            path=d/name
+            if 'results' not in z or path.is_symlink() or not path.is_file():return self.send_error(404)
+            self.send_response(200)
+            self.send_header('Content-Type','video/webm' if name=='review.webm' else 'application/octet-stream')
+            self.send_header('Content-Length',str(path.stat().st_size))
+            self.end_headers()
+            import shutil
+            with path.open('rb') as file:shutil.copyfileobj(file,self.wfile)
+            return
         board_match=re.fullmatch(r'(st-[a-f0-9]{10})/board',f)
         if board_match:
             d=root/'runs'/board_match[1]
@@ -181,14 +201,21 @@ class Desk(BaseHTTPRequestHandler):
                 return self.send_error(404,'Open Post Supervisor first')
             if f in ('finish','color'):url=url[:-6]+f
             self.send_response(302);self.send_header('Location',url);self.send_header('Referrer-Policy','no-referrer');self.end_headers();return
-        if f not in ('home.html','home.js','art.js','night.html','night.js','takes.html','takes.js','index.html','stage.js','board.js','passage.html','passage.js','traveler.json','vendor/build/three.module.min.js'):return self.send_error(404)
+        if f not in ('home.html','home.js','performance.html','performance.js','art.js','night.html','night.js','takes.html','takes.js','index.html','stage.js','board.js','passage.html','passage.js','traveler.json','vendor/build/three.module.min.js'):return self.send_error(404)
         self.reply((root/f).read_bytes(),'text/javascript' if f.endswith('.js') else 'application/json' if f.endswith('.json') else 'text/html; charset=utf-8')
     def do_POST(self):
-        if self.headers.get('Host')!=host or self.headers.get('Origin')!='http://'+host or self.path not in [prefix+'board-preview',prefix+'lighting-demo',prefix+'open-tool',prefix+'night',prefix+'relight',prefix+'save',prefix+'validate',prefix+'render',prefix+'folder',prefix+'import']:return self.send_error(403)
+        if self.headers.get('Host')!=host or self.headers.get('Origin')!='http://'+host or self.path not in [prefix+'performance',prefix+'board-preview',prefix+'lighting-demo',prefix+'open-tool',prefix+'night',prefix+'relight',prefix+'save',prefix+'validate',prefix+'render',prefix+'folder',prefix+'import']:return self.send_error(403)
         try:
             n=int(self.headers['Content-Length'])
             if not 0<n<16384:raise ValueError('Plan too large')
             body=json.loads(self.rfile.read(n))
+            if self.path==prefix+'performance':
+                paths=None
+                if body.get('demo') is not True:
+                    files=folders[body['batch']]
+                    paths={k:files[body['roles'][k]] for k in ('plate','a','matte')}
+                    takes.check(len(set(paths.values()))==3 and all(p.is_file() and not p.is_symlink() for p in paths.values()),'Select three distinct files.')
+                return self.reply(json.dumps(performance.start(root,paths,busy,event)).encode())
             if self.path==prefix+'lighting-demo':
                 import lighting_demo
                 takes.check(busy.acquire(False),'A render is already running.')
@@ -248,6 +275,11 @@ if __name__=='__main__':
         print(url,flush=True)
         if not os.getenv('HEADLESS'):subprocess.Popen(['firefox','--new-tab',url])
         server.serve_forever()
+    elif re.fullmatch('pt-[a-f0-9]{10}',case):
+        d=root/'runs'/case
+        if d.is_symlink() or not d.is_dir():sys.exit('Unknown transfer case')
+        try:print(json.dumps(performance.command(d,cmd,event)))
+        except (ValueError,FileNotFoundError) as ex:sys.exit(str(ex))
     elif re.fullmatch('tk-[a-f0-9]{10}',case):
         try:
             if cmd[:1]==['relight']:
