@@ -1,7 +1,7 @@
 'use strict'
 const $=id=>document.getElementById(id)
 const tools=[
- ['performance','Scene','Performance Transfer','Conform raw AI footage to the edit. Add a matte to restore the subject on matched shots.','Plate + AI take · optional matte','Start transfer','performance.html'],
+ ['performance','Scene','Performance Transfer','Align an AI take to the original performance. Refine local drift without a matte or lock a subject with one.','Plate + AI take · optional matte','Local Performance Warp','performance.html?warp'],
  ['stage','Scene','3D Blocking','Design cameras and cut a six-second storyboard with Perplexity on one 3D set.','Set dimensions or plan','Open stage','index.html'],
  ['world','Scene','World Remix','Ask Perplexity which of two worlds keeps the traveler easier to see.','Built-in traveler','Open Passage','passage.html'],
  ['matte','Scene','Matte Composite','Keep the original performance and check matte edges against a new background.','Plate + version + matte','Import layers','takes.html'],
@@ -40,7 +40,7 @@ for(const [i,[key,group,name,desc,need,label,target]] of tools.entries()){
    $('relightLink').textContent=select.value?label+' →':'Start from plate →'
   }
  }else link(actions,label+' →',target)
- if(key==='performance'){link(actions,'Adaptive conform','performance.html?adaptive');link(actions,'Auto conform','performance.html?conform');link(actions,'Try demo','performance.html?demo')}else if(!['stage','world'].includes(key))button(actions,'Try demo',()=>launch(key,target,'demo')).setAttribute('aria-label','Try '+name+' demo')
+ if(key==='performance'){link(actions,'Performance lock','performance.html');link(actions,'Adaptive conform','performance.html?adaptive');link(actions,'Auto conform','performance.html?conform');link(actions,'Try demo','performance.html?demo')}else if(!['stage','world'].includes(key))button(actions,'Try demo',()=>launch(key,target,'demo')).setAttribute('aria-label','Try '+name+' demo')
  else card.querySelector('.input').append(key==='stage'?' · Sample loaded':' · Demo')
  $('grid').append(card)
 }

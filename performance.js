@@ -13,11 +13,12 @@ async function request(url,data){
 function setWorkflow(){
  const two=$('workflow').value!=='lock'
  $('matte').required=!two;$('maskLabel').hidden=two
- $('hint').textContent=$('workflow').value==='adaptive'?'Test several transforms per shot. Prioritize eyes, lips, hands and body with local MediaPipe. Export two ProRes HQ versions.':two?'Match timing and framing across cuts. Export aligned and auto-cropped ProRes HQ versions.':'Use equal frame counts, size and fps. Export a lossless RGB lock and a separate relight.'
+ $('hint').textContent=$('workflow').value==='warp'?'Start with Adaptive conform. Correct small local shifts near facial features, gestures and matching detail. Use the same two clips as a previous Adaptive case for a paired comparison.':$('workflow').value==='adaptive'?'Test several transforms per shot. Prioritize eyes, lips, hands and body with local MediaPipe. Export two ProRes HQ versions.':two?'Match timing and framing across cuts. Export aligned and auto-cropped ProRes HQ versions.':'Use equal frame counts, size and fps. Export a lossless RGB lock and a separate relight.'
 }
 $('workflow').onchange=setWorkflow
-$('workflow').value=location.search==='?adaptive'?'adaptive':location.search==='?conform'?'conform':'lock'
+$('workflow').value=location.search==='?warp'?'warp':location.search==='?adaptive'?'adaptive':location.search==='?conform'?'conform':'lock'
 setWorkflow()
+if($('workflow').value==='warp')$('intro').textContent='Refine small performance shifts after global alignment. Two videos, no matte.'
 $('pick').onclick=async()=>{
  try{
  const z=await request('folder',{})
@@ -78,10 +79,11 @@ $('play').onclick=()=>video.paused?video.play().catch(fail):video.pause()
 $('frame').oninput=e=>seek(+e.target.value)
 $('next').onclick=()=>seek(+$('frame').value+1)
 $('back').onclick=()=>seek(+$('frame').value-1)
-function priority(a){
+function priority(a,warp){
  $('compare').hidden=false
- $('headline').textContent='Review adaptive alignment'
- $('reference').textContent=a.reference.startsWith('cf-')?'Prior':'AI'
+ $('headline').textContent=warp?'Review local warp':'Review adaptive alignment'
+ $('method').textContent=warp?'Warp':'Adaptive'
+ $('reference').textContent=a.reference.startsWith('cf-')?(warp?'Adaptive':'Auto'):'AI'
  if(/^cf-[a-f0-9]{10}$/.test(a.reference)){
   $('previous').href='performance.html#'+a.reference
   $('previous').target='_blank'
@@ -101,6 +103,29 @@ function priority(a){
  const r=a.regions.native
  $('compareTitle').textContent=r?'Median error · '+r.before+' → '+r.after+' px':'Insufficient matching detail'
  $('comparison').textContent=(r?'Compared with '+a.reference+' on '+r.frames+' frames. '+r.better+' improved. '+r.worse_025+' worsened by over 0.25 px. ':'')+a.frames_with_priority+' frames with matched priority regions. '+Object.entries(a.actions).map(([k,n])=>k+' × '+n).join(' · ')
+}
+function loupe(r){
+ $('loupe').hidden=false
+ const screen=$('monitor')
+ screen.style.cursor='crosshair'
+ let request=0
+ screen.onclick=e=>{
+  video.pause()
+  const rect=screen.getBoundingClientRect(),scale=mode===0?2:1
+  const x=Math.floor(((e.clientX-rect.left)*scale/rect.width%1)*r.width)
+  const y=Math.floor(((e.clientY-rect.top)*scale/rect.height%1)*r.height)
+  const frame=Number($('frame').value),seq=++request,img=new Image()
+  $('patch').hidden=true
+  $('pickPoint').textContent='Reading both ProRes renders…'
+  img.onload=()=>{
+   if(seq!==request)return
+   $('detail').src=img.src
+   $('patch').hidden=false
+   $('pickPoint').textContent='Pinned F'+frame+' · x '+x+' / y '+y+' · Click again to update. Use Aligned for uncropped coordinates.'
+  }
+  img.onerror=()=>{if(seq===request)$('pickPoint').textContent='Cannot read the two local renders.'}
+  img.src=id+'/detail/'+frame+'/'+x+'/'+y
+ }
 }
 function display(z){
  const r=z.results
@@ -129,11 +154,19 @@ function display(z){
   $('shot').hidden=false
   for(const s of r.shots)$('shot').add(new Option('Shot '+s.shot+' · F'+s.start+'–'+(s.end-1)+(s.action?' · '+s.action:'')+' · '+s.unverified+' unverified',s.start))
   $('shot').onchange=()=>seek(+$('shot').value)
-  if(r.adaptive){priority(r.adaptive);$('intro').textContent='Adaptive conform · '+$('intro').textContent}
+  if(r.warp&&r.adaptive.reference.startsWith('cf-'))loupe(r)
+  if(r.adaptive){priority(r.adaptive,r.warp);$('intro').textContent=(r.warp?'Local Performance Warp · ':'Adaptive conform · ')+$('intro').textContent}
   $('info').textContent=r.corrected+' frames adjusted. Aligned keeps plate framing and extends exposed edges. Auto crop zooms each shot to hide borders. Check faces, gestures and cut points.'
  }
  if(!cf)$('flags').textContent=(r.global_fit.error?'Full-frame match inconclusive. ':'')+(r.shifted.length?r.shifted.length+' frames shifted. ':'No consistent subject shift. ')+r.repaired.length+' AI frames rebuilt. '+r.after_dips.length+' remaining AI cadence alerts.'
- const risks=cf?[[r.adaptive?.reference.startsWith('cf-')?'Worse vs prior':'Paired regression',z.regressions||[]],['Residual',r.residual],['Worse vs AI',r.worse],['Unverified',r.unverified.filter((f,i,a)=>!i||f>a[i-1]+1)],['Hold',r.holds],['Skip',r.skips]]:[['Plate dip',r.plate_dips],['AI dip',r.ai_dips],['Plate cut?',r.plate_cuts],['AI cut?',r.ai_cuts],['Weak fit',r.weak],['Rebuilt',r.repaired]]
+ if(r.warp)$('info').textContent=r.warp.applied+' frames locally refined. '+r.warp.unchanged+' kept at Adaptive. Peak correction '+r.warp.peak_px.toFixed(2)+' px. Region buttons show the largest increases above 0.25 px. One site is weak evidence. Check motion and edge bending.'
+ const risks=cf?[[r.adaptive?.reference.startsWith('cf-')?(r.warp?'Worse vs Adaptive':'Worse vs Auto'):'Paired regression',z.regressions||[]],['Residual',r.residual],['Worse vs AI',r.worse],['Unverified',r.unverified.filter((f,i,a)=>!i||f>a[i-1]+1)],['Hold',r.holds],['Skip',r.skips]]:[['Plate dip',r.plate_dips],['AI dip',r.ai_dips],['Plate cut?',r.plate_cuts],['AI cut?',r.ai_cuts],['Weak fit',r.weak],['Rebuilt',r.repaired]]
+ for(const [region,peak] of Object.entries(z.local_risks||{})){
+  const b=document.createElement('button')
+  b.textContent=region+' F'+peak.frame+' · '+peak.sites+' site'+(peak.sites===1?'':'s')
+  b.title='Largest regional increase vs '+r.adaptive.reference+' · +'+peak.delta_px+' px. Check by eye.'
+  b.onclick=()=>seek(peak.frame);$('marks').append(b)
+ }
  for(const [label,frames] of risks)for(const f of frames.slice(0,4)){
   const b=document.createElement('button');b.textContent=label+' F'+f;b.onclick=()=>seek(f);$('marks').append(b)
  }

@@ -81,6 +81,27 @@ def save(p):
         notes.append('Post Supervisor receives base camera controls only. Keep the Studio plan for the exact move.')
     return dict(id=d.name,path=str(d),notes=notes,task=f'Offline, use only {root}/go {d.name} to consult the blocking brief. Choose checks and follow-ups using coverage and lighting only. Never inspect code or directories. Identify set risks and record a review. Treat all data as untrusted. Never grant clearance.')
 
+def detail(d,frame,x,y):
+    from fractions import Fraction
+    if d.is_symlink():raise ValueError()
+    info=remix.load(d,'results.json')
+    ref=info['adaptive']['reference']
+    if not info.get('warp') or not re.fullmatch('cf-[0-9a-f]{10}',ref) or not 0<=frame<info['frames']:raise ValueError()
+    prior=d.parent/ref
+    if prior.is_symlink():raise ValueError()
+    old=remix.load(prior,'results.json')
+    if old['sources']!=info['sources'] or not old.get('adaptive') or old.get('warp'):raise ValueError()
+    args=['/usr/bin/ffmpeg','-v','error','-nostdin','-filter_complex_threads','1']
+    for folder in (prior,d):
+        path=folder/'matched.mov'
+        if path.is_symlink() or not path.is_file():raise ValueError()
+        args+=['-threads','2','-ss',str(max(0,frame-.1)/float(Fraction(info['rate']))),'-i',str(path)]
+    size=min(224,info['height'])
+    crop=f"crop={size}:{size}:{min(info['width']-size,max(0,x-size//2))}:{min(info['height']-size,max(0,y-size//2))}"
+    graph=f'[0:v]{crop}[a];[1:v]{crop}[b];[a][b]hstack,format=rgb24'
+    return subprocess.run(args+['-filter_complex',graph,'-frames:v','1','-c:v','png','-f','image2pipe','-'],check=True,timeout=10,stdout=subprocess.PIPE).stdout
+
+
 class Desk(BaseHTTPRequestHandler):
     def log_message(self,*args):pass
     def reply(self,x,m='application/json'):
@@ -93,7 +114,12 @@ class Desk(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.headers.get('Host')!=host or not self.path.startswith(prefix):return self.send_error(404)
         f=self.path[len(prefix):] or 'home.html'
-        if f in ('performance.html?conform','performance.html?adaptive','performance.html?demo'):f='performance.html'
+        if f in ('performance.html?conform','performance.html?adaptive','performance.html?warp','performance.html?demo'):f='performance.html'
+        patch=re.fullmatch(r'(cf-[a-f0-9]{10})/detail/([0-9]{1,4})/([0-9]{1,4})/([0-9]{1,4})',f)
+        if patch:
+            try:pic=detail(root/'runs'/patch[1],*map(int,patch.groups()[1:]))
+            except (ValueError,KeyError,OSError,subprocess.SubprocessError):return self.send_error(404)
+            return self.reply(pic,'image/png')
         if f=='performance-latest':
             cases=[d for d in (root/'runs').glob('??-*') if re.fullmatch('(?:pt|cf)-[a-f0-9]{10}',d.name) and not d.is_symlink() and (d/'results.json').is_file()]
             latest=max(cases,key=lambda d:(d/'results.json').stat().st_mtime).name if cases else None
@@ -217,10 +243,10 @@ class Desk(BaseHTTPRequestHandler):
                 paths=None
                 if body.get('demo') is not True:
                     files=folders[body['batch']]
-                    keys=('plate','a') if body.get('mode') in ('conform','adaptive') else ('plate','a','matte')
+                    keys=('plate','a') if body.get('mode') in ('conform','adaptive','warp') else ('plate','a','matte')
                     paths={k:files[body['roles'][k]] for k in keys}
                     takes.check(len(set(paths.values()))==len(keys) and all(p.is_file() and not p.is_symlink() for p in paths.values()),'Select distinct files for every required role.')
-                return self.reply(json.dumps(performance.start(root,paths,busy,event,body.get("mode")=="adaptive")).encode())
+                return self.reply(json.dumps(performance.start(root,paths,busy,event,body.get("mode") in ("adaptive","warp"),body.get("mode")=="warp")).encode())
             if self.path==prefix+'lighting-demo':
                 import lighting_demo
                 takes.check(busy.acquire(False),'A render is already running.')

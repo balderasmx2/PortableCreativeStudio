@@ -2,6 +2,17 @@
 
 Local shot development for video editors, built by Gilberto Balderas. Keep the performance while changing the world around it. Compare a generated take with the plate, restore the subject and audition a separate relight. Perplexity Portable Computer Local directs tool calls and records a recommendation. An editor makes the final decision.
 
+## Local Performance Warp
+
+On Home choose **Local Performance Warp**. Select the plate and AI take from one folder. This workflow uses the same local MediaPipe interpreter described below. It requires no matte. For an A/B test run **Adaptive conform** first with the same pair. A matching frame map and verified Adaptive ProRes enable the comparison. If unavailable the table explicitly uses raw AI instead.
+
+1. Keep the Adaptive timing and camera transform. Estimate small residual displacements on a regular grid with extra samples near matched performance landmarks.
+2. Require local agreement, fade the correction near borders, limit it to 1.5 plate pixels, and smooth within shot boundaries. Manual frames or insufficient support retain the global solution. Resample directly from the AI source.
+3. Review the two ProRes exports and the paired measurements. Pause, select Aligned and click the viewer for native Adaptive and Warp crops of the same frame. Click regression markers to inspect the largest increases. The frame map records the local peak and sample count.
+4. Drag the task to Perplexity Local. Compare the signed paired changes separately from raw AI measurements. Leave final judgment to the editor.
+
+Small geometric corrections can bend edges and cause shimmer. Regions can overlap the fitting patches, and loose clothing, occlusion, expression changes or new objects can defeat tracking. The measurements describe local alignment on matching texture. They cannot establish acting fidelity or guarantee pixel preservation.
+
 ## Adaptive conform with Performance Priority
 
 Choose **Adaptive conform** on Home and select the original plate and the AI take in one local folder. No matte is needed. Use 16:9 progressive SDR clips, 5–6,000 frames, up to UHD. The plate sets timing. Export the aligned ProRes 422 HQ or the shot-by-shot auto crop, both picture only.

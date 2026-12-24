@@ -251,7 +251,11 @@ def render(d,files,meta,rows):
             yield take,row
     try:
         for name in ['matched.mov','framed.mov']:procs.append(encoder(d/name,ref))
-        for i,images in enumerate(bounded(lambda pair:warp(*pair,w,h),frames(),4)):
+        if (d/'warp.json').is_file():
+            import localwarp
+            transform=lambda pair:localwarp.render(*pair,w,h,d)
+        else:transform=lambda pair:warp(*pair,w,h)
+        for i,images in enumerate(bounded(transform,frames(),4)):
             for proc,img in zip(procs,images):proc.stdin.write(img.tobytes())
             if i%10==0:progress(d,'Rendering aligned and cropped ProRes HQ',i,len(rows))
         for proc in procs:proc.stdin.close()
@@ -367,6 +371,9 @@ def evidence(d,meta,rows,shots):
     if (d/'adaptive.json').exists():
         report['adaptive']=load(d,'adaptive.json')
         report['corrected']=sum(not np.allclose(np.array(r['affine']),np.diag([ref['w']/meta[1]['w'],ref['h']/meta[1]['h'],1])[:2]) for r in rows)
+    if (d/'warp.json').is_file():
+        report['warp']=load(d,'warp.json')
+        report['corrected']=sum(bool(r['local_max_px']) or not np.allclose(np.array(r['affine']),np.diag([ref['w']/meta[1]['w'],ref['h']/meta[1]['h'],1])[:2]) for r in rows)
     put(d,'results.json',report)
     progress(d,'Ready',len(rows),len(rows))
 
@@ -397,6 +404,9 @@ def run(d):
     if priority:
         import adaptive
         adaptive.refine_case(d,files,meta,rows,shots)
+        if load(d,'priority.json').get('warp'):
+            import localwarp
+            localwarp.prepare(d,meta,rows,shots,localwarp.measure(d,files,meta,rows))
     put(d,'plan.json',dict(shots=shots,rows=rows))
     render(d,files,meta,rows)
     qc(d,files,meta[0],rows,fits)

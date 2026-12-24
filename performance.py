@@ -20,7 +20,7 @@ def sample(root,d):
     return paths
 
 
-def start(root,paths,busy,event,priority=False):
+def start(root,paths,busy,event,priority=False,warp=False):
     conform=paths is not None and set(paths)=={'plate','a'}
     d=root/'runs'/(('cf-' if conform else 'pt-')+secrets.token_hex(5))
     d.mkdir(parents=True,mode=0o700)
@@ -29,8 +29,8 @@ def start(root,paths,busy,event,priority=False):
         try:
             inputs=sample(root,d) if paths is None else paths
             remix.put(d,'inputs.json',{k:str(p) for k,p in inputs.items()})
-            if conform and priority:remix.put(d,'priority.json',dict(enabled=True))
-            event(d,'transfer-start',dict(sample=paths is None,adaptive=priority))
+            if conform and (priority or warp):remix.put(d,'priority.json',dict(enabled=True,warp=warp))
+            event(d,'transfer-start',dict(sample=paths is None,adaptive=priority,warp=warp))
             with (d/'worker.log').open('w') as log:
                 proc=subprocess.run([root/'.venv/bin/python','-B',root/('conform.py' if conform else 'transfer.py'),d],stderr=log,stdout=log)
             if proc.returncode:
@@ -63,7 +63,16 @@ def status(d):
         if data['results'].get('adaptive'):
             checked=remix.load(d,'checked.json')
             data['regressions']=[r['frame'] for r in sorted((r for r in checked if r.get('paired') and r['paired'][2]>r['paired'][1]+.25),key=lambda r:r['paired'][1]-r['paired'][2])[:8]]
-            data['task']+=' Compare the previous and adaptive measurements using only paired sites. Check regressions and sparse regions. Contact is a fingertip proximity estimate.'
+            if data['results'].get('warp'):
+                pairs=remix.load(d,'paired.json')
+                data['local_risks']={}
+                for key in ('face','eyes','lips','hands','body','fingers'):
+                    worst=max(((p[2]-p[1],i,p[0]) for i,x in enumerate(pairs) if (p:=x.get(key))),default=None)
+                    if worst and worst[0]>.25:
+                        delta,i,n=worst
+                        data['local_risks'][key]=dict(frame=i,delta_px=round(delta,4),sites=n)
+                data['task']+=' Inspect regional peaks even when native regressions are empty. Single-site results are weak leads.'
+            data['task']+=' Compare the previous and adaptive measurements using only paired sites. Use paired_comparison.outcome for each regression. Keep raw AI flags separate. Check sparse regions. Contact is a fingertip proximity estimate.'
     return data
 
 
@@ -81,6 +90,7 @@ def command(d,args,event):
             summary['shots']=[{k:shot[k] for k in ['shot','start','end','method','action','unverified','review','weak','zoom'] if k in shot} for shot in info['shots'] if shot['review'] or shot['weak']][:32]
             if info.get('adaptive'):
                 summary["worst_vs_previous"]=z["regressions"]
+                summary['regional_peaks']=z.get('local_risks',{})
                 summary['paired_order']='sample count, previous median, adaptive median in px'
             out=dict(results=summary,workflow='Out exclusive. Inspect up to 12 zero-based plate frames with inspect FRAME ... then choose aligned|cropped|hold "reason with frame IDs". Recommend for editor review only. No mask or pixel preservation claim.')
         elif args==['brief']:
@@ -89,7 +99,14 @@ def command(d,args,event):
             rows=remix.load(d,'checked.json') if cf else remix.load(d,'screen.json')['rows']
             ids=list(map(int,args[1:]))
             takes.check(all(0<=i<len(rows) for i in ids),'Frame outside shot')
-            out=dict(case=d.name,frames=[rows[i] for i in ids],note='Native sparse patch error in plate pixels on uncropped render. None is unverified.' if cf else 'Best is a proxy edge correlation. dx/dy are applied native shifts. Dark percentages count luma <= 5 on opaque pixels.')
+            if info.get('adaptive'):
+                pairs=remix.load(d,'paired.json')
+                for i in set(ids):
+                    rows[i]['regional_pairs_count_previous_current_px']=pairs[i]
+                    r=rows[i]
+                    pair=r.get('paired')
+                    r['paired_comparison']=dict(reference=info['adaptive']['reference'],sites=pair[0],previous_px=pair[1],current_px=pair[2],delta_px=round(pair[2]-pair[1],5),outcome='worse' if pair[2]>pair[1] else 'better' if pair[2]<pair[1] else 'equal') if pair else None
+            out=dict(case=d.name,frames=[rows[i] for i in ids],note='Native sparse patch error in plate pixels on uncropped render. None is unverified. Native before/after and WORSE refer to raw AI. For comparisons with a previous render use ONLY paired_comparison. Positive delta means worse.' if cf else 'Best is a proxy edge correlation. dx/dy are applied native shifts. Dark percentages count luma <= 5 on opaque pixels.')
             remix.put(d,'inspected.json',ids)
         elif len(args)==3 and args[0]=='choose' and args[1] in choices and 0<len(args[2].strip())<=3200:
             takes.check((d/'inspected.json').exists(),'Inspect frames first.')

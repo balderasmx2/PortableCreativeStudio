@@ -190,7 +190,7 @@ def baseline_for(d,meta,rows):
     for prior in sorted(d.parent.glob('cf-*')):
         if prior==d or prior.is_symlink() or not (prior/'results.json').is_file():continue
         info=load(prior,'results.json')
-        if info.get('adaptive') or info['sources']!=meta:continue
+        if info.get('warp') or bool(info.get('adaptive'))!=(d/'warp.json').is_file() or info['sources']!=meta:continue
         path=prior/'matched.mov'
         if path.is_symlink() or not path.is_file():continue
         if [r['ai_frame'] for r in load(prior,'checked.json')]!=[r['ai_frame'] for r in rows]:continue
@@ -251,6 +251,7 @@ def compare(d,files,meta,rows,fits):
     put(d,'paired.json',evidence)
     put(d,'checked.json',rows)
     stats=load(d,'adaptive.json')
+    stats['comparison']='Adaptive conform' if base and (d/'warp.json').is_file() else 'Auto conform' if base else 'Raw AI'
     stats.update(reference=base.name if base else 'unconformed AI',regions={})
     for key in ['native',*WEIGHT]:
         table=np.array([v[key] for v in evidence if key in v])

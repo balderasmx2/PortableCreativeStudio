@@ -14,19 +14,22 @@
 <main><section id="setup">
 <small>01 &nbsp; / &nbsp; SOURCE LAYERS</small><h2>Start with one shot</h2>
 <p>Choose a local folder. Use two SDR videos for automatic conform or add a matte for a pixel lock on an already matched take. Both workflows are picture only.</p>
-<label>Workflow<select id="workflow"><option value="adaptive">Adaptive conform · Performance Priority · no mask</option><option value="conform">Auto conform · two clips, no mask</option><option value="lock">Performance lock · matched inputs + matte</option></select></label>
+<label>Workflow<select id="workflow"><option value="warp">Local Performance Warp · no mask</option><option value="adaptive">Adaptive conform · Performance Priority · no mask</option><option value="conform">Auto conform · two clips, no mask</option><option value="lock">Performance lock · matched inputs + matte</option></select></label>
 <p id="hint">Match timing and framing across cuts. Export aligned and auto-cropped ProRes HQ versions.</p>
 <nav><button class="primary" id="pick">Choose local folder</button><button id="sample">▶ Try the built-in demo</button></nav>
 <form hidden id="inputs"><hr><label>Original plate<select id="plate" required></select></label><label>AI version<select id="a" required></select></label><label id="maskLabel">Subject matte · white keeps the original<select id="matte" required></select></label><button class="primary">Analyze &amp; render both versions →</button></form>
 </section>
 <p id="error" role="alert"></p>
-<section id="working" hidden><h2 id="phase">Preparing</h2><progress id="progress"></progress><p>Frame Aligner → Frame Fixer → Performance Lock → Protected relight → Decode verification</p></section>
+<section id="working" hidden><h2 id="phase">Preparing</h2><progress id="progress"></progress><p>Keep this window open while the local job runs. Source files stay unchanged.</p></section>
 <div id="layout" hidden>
 <section><nav id="views"></nav><nav id="wipeBar" hidden>Plate / Aligned<input type="range" aria-label="Wipe" id="wipe" value="50"></nav><canvas width="1920" height="1080" id="monitor"></canvas>
 <nav><button id="play">▶ Play</button><button id="back">−1</button><input type="range" id="frame" aria-label="Frame" min="0" value="0"><button id="next">+1</button><output id="counter"></output></nav>
+<div id="loupe" hidden><small id="pickPoint">Pause and click a detail on the viewer to compare both ProRes renders.</small>
+<div id="patch" hidden><div style="display:flex;justify-content:space-around;color:#91efd2"><b>Adaptive</b><b>Local Warp</b></div>
+<img id="detail" style="display:block;width:100%;image-rendering:pixelated" alt="Matched native crops from Adaptive and Local Warp"></div></div>
 <div id="facts"></div><nav id="downloads"></nav>
 <div id="compare" hidden><small>PERFORMANCE PRIORITY &nbsp; / &nbsp; SAME PATCH LOCATIONS</small>
-<h2 id="compareTitle"></h2><p id="comparison"></p><table><thead><tr><th>Region</th><th>Frames</th><th id="reference">Prior</th><th>Adaptive</th><th>Change</th></tr></thead><tbody id="pairedTable"></tbody></table>
+<h2 id="compareTitle"></h2><p id="comparison"></p><table><thead><tr><th>Region</th><th>Frames</th><th id="reference">Prior</th><th id="method">Adaptive</th><th>Change</th></tr></thead><tbody id="pairedTable"></tbody></table>
 <p>Median error in native pixels on comparable sites. Lower is better. Regions can overlap. Contact samples are near fingers. Context samples can include the subject.</p><a id="previous" style="display:none">Open prior conform ↗</a></div></section>
 <aside><small>REVIEW &nbsp; / &nbsp; HUMAN DECISION</small><h2 id="headline">Check the moving edges</h2><p id="flags"></p><nav id="marks"></nav><select hidden id="shot" aria-label="Jump to shot"></select><p id="info"></p>
 <button class="primary" draggable="true" id="drag">Drag to Perplexity ↗</button><p id="notes">Drop into Local chat and send. Leave this page open for the recommendation.</p>
