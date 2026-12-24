@@ -10,29 +10,6 @@ async function request(url,data){
  if(z.error)throw Error(z.error)
  return z
 }
-function setWorkflow(){
- const two=$('workflow').value!=='lock'
- $('matte').required=!two;$('maskLabel').hidden=two
- $('hint').textContent=$('workflow').value==='warp'?'Start with Adaptive conform. Correct small local shifts near facial features, gestures and matching detail. Use the same two clips as a previous Adaptive case for a paired comparison.':$('workflow').value==='adaptive'?'Test several transforms per shot. Prioritize eyes, lips, hands and body with local MediaPipe. Export two ProRes HQ versions.':two?'Match timing and framing across cuts. Export aligned and auto-cropped ProRes HQ versions.':'Use equal frame counts, size and fps. Export a lossless RGB lock and a separate relight.'
-}
-$('workflow').onchange=setWorkflow
-$('workflow').value=location.search==='?warp'?'warp':location.search==='?adaptive'?'adaptive':location.search==='?conform'?'conform':'lock'
-setWorkflow()
-if($('workflow').value==='warp')$('intro').textContent='Refine small performance shifts after global alignment. Two videos, no matte.'
-$('pick').onclick=async()=>{
- try{
- const z=await request('folder',{})
- if(z.cancelled)return
- batch=z.batch
- for(const [key,re] of [['plate',/plate|cars day/i],['a',/NIGHT_v2|^ai[._ ]/i],['matte',/matte|masssk/i]]){
-  const el=$(key);el.replaceChildren(new Option('Choose clip',''))
-  for(const [token,name] of Object.entries(z.files))el.add(new Option(name,token))
-  const hits=Object.keys(z.files).filter(k=>re.test(z.files[k]))
-  if(hits.length===1)el.value=hits[0]
- }
- $('inputs').hidden=false
- }catch(e){fail(e)}
-}
 async function start(data){
  $('error').textContent='';$('setup').hidden=true;$('working').hidden=false
  try{
@@ -41,8 +18,6 @@ async function start(data){
  poll()
  }catch(e){fail(e);$('setup').hidden=false}
 }
-$('sample').onclick=()=>start({demo:true})
-$('inputs').onsubmit=e=>{e.preventDefault();start({batch,mode:$('workflow').value,roles:{plate:$('plate').value,a:$('a').value,matte:$('matte').value}})}
 function draw(){
  if(video.readyState<2)return
  const n=Math.min(count-1,Math.floor(video.currentTime*rate+.001))
@@ -70,6 +45,31 @@ function draw(){
 }
 $('wipe').oninput=draw
 function seek(n){video.pause();video.currentTime=(Math.max(0,Math.min(count-1,n))+.1)/rate}
+function jump(f){seek(f);$('player').scrollIntoView({block:'nearest'})}
+function guide(){
+ const steps=[['Compare the takes','Use the view buttons to see the original and AI take at the same frame. Press Space to play or pause.',$('player')],
+ ['Inspect an alert','Choose a marker to pause on its frame. Check the moving edge with the arrow keys.'+($('loupe').hidden?'':' Click the picture to compare native crops.'),$('review')],
+ ['Ask Perplexity','Drag the task into Local and send it. If a recommendation is already saved, expand it to read the reasoning.',$('agent')],
+ ['Export for editing','Choose the render you want to inspect at full resolution. The frame map and QC report travel separately.',$('save')]]
+ let n=0
+ function show(){
+  if(n>=steps.length){$('tourBox').hidden=true;return}
+  const [title,text,node]=steps[n]
+  $('step').textContent=(n+1)+' / 4   '+title;$('explain').textContent=text
+  $('advance').textContent=n===3?'Finish':'Next →'
+  $('tourBox').hidden=false
+  if(n===0&&cf)$('views').lastChild.click()
+  if(n===1)$('marks').querySelector('button')?.click()
+  node.animate([{boxShadow:'0 0 0 2px #87efcd'},{boxShadow:'none'}],{duration:2000})
+  $('tourBox').scrollIntoView({block:'nearest'})
+ }
+ $('exitGuide').onclick=()=>{$('tourBox').hidden=true}
+ $('advance').onclick=()=>{n++;show()};show()
+}
+document.addEventListener('keydown',e=>{
+ if(!loaded||e.target.matches('select,input,summary,a')||e.code==='Space'&&e.target.matches('button')||e.altKey||e.ctrlKey||e.metaKey)return
+ if(['Space','ArrowRight','ArrowLeft'].includes(e.code)){e.preventDefault();$(e.code==='Space'?'play':e.code==='ArrowRight'?'next':'back').click()}
+})
 function tick(){draw();if(!video.paused)requestAnimationFrame(tick)}
 video.onplay=()=>{$('play').textContent='Ⅱ Pause';tick()}
 video.onpause=()=>$('play').textContent='▶ Play'
@@ -98,9 +98,20 @@ function priority(a,warp){
    const cell=document.createElement('td');cell.textContent=x;tr.append(cell)
   }
   tr.lastChild.className=r.before>=r.after?'good':'warn'
+  const bar=tr.insertCell();bar.className='barcell '+(value>0?'warn':'good')
+  const line=document.createElement('b');line.style.width=Math.min(100,Math.abs(value||0))+'%';bar.append(line)
   $('pairedTable').append(tr)
  }
  const r=a.regions.native
+ if(r?.before){
+  const score=document.createElement('div');score.id='score'
+  score.textContent=Math.abs((1-r.after/r.before)*100).toFixed(1)+'% '+(r.after<=r.before?'lower':'higher')+' median error'
+  if(r.after>r.before)score.style.color='var(--amber)'
+  $('compareTitle').before(score)
+  const summary=document.createElement('p')
+  summary.className='highlight';summary.textContent=score.textContent+' vs '+(a.comparison||$('reference').textContent)+' · '+r.frames.toLocaleString('en-US')+' frames'
+  $('agentState').before(summary)
+ }
  $('compareTitle').textContent=r?'Median error · '+r.before+' → '+r.after+' px':'Insufficient matching detail'
  $('comparison').textContent=(r?'Compared with '+a.reference+' on '+r.frames+' frames. '+r.better+' improved. '+r.worse_025+' worsened by over 0.25 px. ':'')+a.frames_with_priority+' frames with matched priority regions. '+Object.entries(a.actions).map(([k,n])=>k+' × '+n).join(' · ')
 }
@@ -133,10 +144,12 @@ function display(z){
  if(cf){
   labels[2]='Aligned';labels[3]='Auto crop'
   $('headline').textContent='Review the conform'
-  $('intro').textContent=r.sources[0].name+' → '+r.sources[1].name+'   •   '+r.width+' × '+r.height+'   •   '+r.rate+' fps   •   '+r.shots.length+' shots   •   No matte'
+  $('intro').textContent=r.sources[0].name+' → '+r.sources[1].name+'   •   '+r.width+' × '+r.height+'   •   '+(+r.rate.split('/').reduce((a,b)=>a/b)).toFixed(3)+' fps   •   '+r.shots.length+' shots   •   No matte'
  }
  $('working').hidden=true;$('layout').hidden=false
- if(!cf)$('intro').textContent=r.sources.plate+'   →   '+r.sources.a+'   •   '+r.width+' × '+r.height+'   •   '+r.rate+' fps'
+ $('title').textContent=cf?'Performance review':'Performance lock'
+ $('new').hidden=false
+ if(!cf)$('intro').textContent=r.sources.plate+'   →   '+r.sources.a+'   •   '+r.width+' × '+r.height+'   •   '+(+r.rate.split('/').reduce((a,b)=>a/b)).toFixed(3)+' fps'
  rate=r.rate.split('/').reduce((a,b)=>a/b);count=r.frames;$('frame').max=count-1
  ;['Compare all',...labels,...(cf?['Wipe']:[])].forEach((title,i)=>{
   const b=document.createElement('button');b.textContent=title
@@ -161,31 +174,47 @@ function display(z){
  if(!cf)$('flags').textContent=(r.global_fit.error?'Full-frame match inconclusive. ':'')+(r.shifted.length?r.shifted.length+' frames shifted. ':'No consistent subject shift. ')+r.repaired.length+' AI frames rebuilt. '+r.after_dips.length+' remaining AI cadence alerts.'
  if(r.warp)$('info').textContent=r.warp.applied+' frames locally refined. '+r.warp.unchanged+' kept at Adaptive. Peak correction '+r.warp.peak_px.toFixed(2)+' px. Region buttons show the largest increases above 0.25 px. One site is weak evidence. Check motion and edge bending.'
  const risks=cf?[[r.adaptive?.reference.startsWith('cf-')?(r.warp?'Worse vs Adaptive':'Worse vs Auto'):'Paired regression',z.regressions||[]],['Residual',r.residual],['Worse vs AI',r.worse],['Unverified',r.unverified.filter((f,i,a)=>!i||f>a[i-1]+1)],['Hold',r.holds],['Skip',r.skips]]:[['Plate dip',r.plate_dips],['AI dip',r.ai_dips],['Plate cut?',r.plate_cuts],['AI cut?',r.ai_cuts],['Weak fit',r.weak],['Rebuilt',r.repaired]]
+ function tickAt(f,type){
+  const dot=document.createElement('button');dot.type='button';dot.title='Jump to F'+f;dot.setAttribute('aria-label',dot.title);dot.onclick=()=>seek(f);dot.style.left=(f/Math.max(1,count-1)*100)+'%';dot.className=type
+  $('ticks').append(dot)
+ }
  for(const [region,peak] of Object.entries(z.local_risks||{})){
   const b=document.createElement('button')
   b.textContent=region+' F'+peak.frame+' · '+peak.sites+' site'+(peak.sites===1?'':'s')
   b.title='Largest regional increase vs '+r.adaptive.reference+' · +'+peak.delta_px+' px. Check by eye.'
-  b.onclick=()=>seek(peak.frame);$('marks').append(b)
+  tickAt(peak.frame,'');b.onclick=()=>jump(peak.frame);$('marks').append(b)
  }
- for(const [label,frames] of risks)for(const f of frames.slice(0,4)){
-  const b=document.createElement('button');b.textContent=label+' F'+f;b.onclick=()=>seek(f);$('marks').append(b)
+ for(const [label,frames] of risks)for(const f of frames){
+  const type=label==='Unverified'?'dim':'raw'
+  if(type!=='dim')tickAt(f,'hot')
+  if(frames.indexOf(f)>=4)continue
+  const b=document.createElement('button');b.textContent=label+' F'+f;b.className=type;b.onclick=()=>jump(f);$('marks').append(b)
  }
  if(!cf)$('info').textContent='1:1 timing  /  F0–'+(count-1)+'\nRGB lock preserves opaque plate pixels. Protected adjusts lighting and shadows. Compare both in motion.'
  $('scope').textContent=r.scope+(r.adaptive?' '+r.adaptive.scope:'')
  for(const [file,name] of cf?[['matched.mov','Aligned ProRes HQ'],['framed.mov','Auto crop ProRes HQ'],['map.csv','Frame map'],['results.json','QC report']]:[['locked.mov','RGB lock MOV'],['protected.mp4','Protected MP4'],['map.csv','Frame map'],['results.json','QC report']]){
-  const a=document.createElement('a');a.href=id+'/'+file;a.download=id+'-'+file;a.textContent=name+' ↓';$('downloads').append(a)
+  const a=document.createElement('a');a.href=id+'/'+file;a.download=id+'-'+file;a.textContent=name+' ↓'
+  if(!$('downloads').childElementCount){a.className='primary';a.textContent=cf?'Export aligned ProRes HQ ↓':'Export RGB lock MOV ↓'}
+  $('downloads').append(a)
  }
  if(z.resume){
   $('drag').textContent='Drag to resume in Perplexity ↗'
   $('notes').textContent='Inspection saved. Resume the recommendation without rendering again.'
  }
- $('drag').ondragstart=e=>e.dataTransfer.setData('text/plain',z.task)
+ $('headline').textContent=z.resume?'Resume review':'Ready for Perplexity'
+ $('agentState').textContent=z.resume?'Previous inspection saved.':'Studio finished processing. Ask the local agent to check the evidence.'
+ $('drag').onclick=async()=>{
+  try{await navigator.clipboard.writeText(z.task);$('notes').textContent='Task copied. Paste in Perplexity Local and send.'}
+  catch{$('notes').textContent='Drag the button into Perplexity Local and send.'}
+ }
+ $('drag').ondragstart=e=>{e.dataTransfer.setData('text/plain',z.task);$('agentState').textContent='Waiting for local activity…'}
+ if(location.search==='?guide'||location.search==='?demo')guide()
  video.loop=video.muted=true
  fetch(id+'/review.webm').then(r=>r.blob()).then(blob=>video.src=URL.createObjectURL(blob)).catch(fail)
 }
 async function poll(){
  try{
- if(!loaded&&id.startsWith('cf-'))$('intro').textContent='Auto conform · picture only · no matte'
+ if(!loaded){$('title').textContent='Processing footage';$('intro').textContent='Working locally · Keep the source drive connected.'}
  $('case').textContent=id+'  /  LOCAL'
  const z=await request(id+'/status')
  if(!z.results){
@@ -193,9 +222,23 @@ async function poll(){
   $('phase').textContent=z.phase+' · '+z.frame+' / '+z.total
   $('progress').value=z.frame/z.total
  }else if(!loaded){display(z);loaded=true}
+ if(z.results&&z.activity){
+  $('agentState').textContent=z.activity
+  $('drag').ondragstart=e=>e.dataTransfer.setData('text/plain',z.task)
+  if(z.resume){
+   $('drag').textContent='Drag to resume in Perplexity ↗'
+   $('notes').textContent='If the agent stopped, drag again to resume. No new render needed.'
+  }
+ }
  if(z.decision){
-  $('headline').textContent='Recommendation · '+z.decision.choice
-  $('notes').textContent=z.decision.reason
+  $('headline').textContent=({aligned:'Review aligned render',cropped:'Review auto crop',hold:'Hold for inspection',locked:'Review RGB lock',protected:'Review protected look'})[z.decision.choice]||'Review recommendation'
+  $('agentState').textContent='Recommendation saved · Human review required'
+  $('notes').textContent='Check the marked frames in motion before export.'
+  $('reason').hidden=false;$('rationale').textContent=z.decision.reason
+  if(z.decision.choice==='cropped'||z.decision.choice==='protected'){
+    const links=$('downloads');links.firstChild.classList.remove('primary')
+    links.children[1].className='primary';links.prepend(links.children[1])
+  }
   $('drag').hidden=true;return
  }
  setTimeout(poll,loaded?2500:900)

@@ -1,5 +1,5 @@
 from pathlib import Path
-import performance,light,workbench,cine,shlex,storyboard
+import deskmedia,performance,light,workbench,cine,shlex,storyboard
 import takes,remix,threading,json,secrets,sys,re,os,subprocess,time
 from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
 from stageplan import validate,coverage,report
@@ -120,6 +120,15 @@ class Desk(BaseHTTPRequestHandler):
             try:pic=detail(root/'runs'/patch[1],*map(int,patch.groups()[1:]))
             except (ValueError,KeyError,OSError,subprocess.SubprocessError):return self.send_error(404)
             return self.reply(pic,'image/png')
+        if f=='recent':return self.reply(json.dumps(deskmedia.history(root)).encode())
+        if f in ('desk.css','guide.js','intake.js'):
+            return self.reply((root/f).read_bytes(),'text/css' if f.endswith('css') else 'text/javascript')
+        if f in ('performance.html?lock','performance.html?guide'):f='performance.html'
+        thumb=re.fullmatch(r'poster/(latest|stage|world|day|relight|matte|lens|motion|stop)',f)
+        if thumb:
+            try:pic=deskmedia.preview(root,thumb[1])
+            except Exception:pic=b''
+            return self.reply(pic,'image/jpeg')
         if f=='performance-latest':
             cases=[d for d in (root/'runs').glob('??-*') if re.fullmatch('(?:pt|cf)-[a-f0-9]{10}',d.name) and not d.is_symlink() and (d/'results.json').is_file()]
             latest=max(cases,key=lambda d:(d/'results.json').stat().st_mtime).name if cases else None
@@ -234,9 +243,26 @@ class Desk(BaseHTTPRequestHandler):
         if f not in ('home.html','home.js','performance.html','performance.js','art.js','night.html','night.js','takes.html','takes.js','index.html','stage.js','board.js','passage.html','passage.js','traveler.json','vendor/build/three.module.min.js'):return self.send_error(404)
         self.reply((root/f).read_bytes(),'text/javascript' if f.endswith('.js') else 'application/json' if f.endswith('.json') else 'text/html; charset=utf-8')
     def do_POST(self):
-        if self.headers.get('Host')!=host or self.headers.get('Origin')!='http://'+host or self.path not in [prefix+'performance',prefix+'board-preview',prefix+'lighting-demo',prefix+'open-tool',prefix+'night',prefix+'relight',prefix+'save',prefix+'validate',prefix+'render',prefix+'folder',prefix+'import']:return self.send_error(403)
+        if self.headers.get('Host')!=host or self.headers.get('Origin')!='http://'+host or self.path not in [prefix+'clip',prefix+'performance',prefix+'board-preview',prefix+'lighting-demo',prefix+'open-tool',prefix+'night',prefix+'relight',prefix+'save',prefix+'validate',prefix+'render',prefix+'folder',prefix+'import']:return self.send_error(403)
         try:
             n=int(self.headers['Content-Length'])
+            if self.path==prefix+'clip':
+                if self.headers.get('X-Local-Name'):
+                    source=deskmedia.local_copy(root,self.rfile,self.headers['X-Local-Name'],n)
+                else:
+                    if not 0<n<16384:return self.send_error(400)
+                    pick=json.loads(self.rfile.read(n))
+                    if 'batch' in pick:source=folders[pick['batch']][pick['token']]
+                    else:
+                        z=subprocess.run(['zenity','--file-selection','--title=Choose source video'],capture_output=True,text=True)
+                        if z.returncode:return self.reply(b'{"cancelled":true}')
+                        source=Path(z.stdout.rstrip('\n'))
+                data=deskmedia.clip(source)
+                import base64
+                data['poster']=base64.b64encode(deskmedia.jpeg(source,source.stat().st_mtime_ns,'scale=560:-2')).decode()
+                token=secrets.token_hex(16)
+                folders.setdefault('individual',{})[token]=source
+                return self.reply(json.dumps(dict(token=token,**data)).encode())
             if not 0<n<16384:raise ValueError('Plan too large')
             body=json.loads(self.rfile.read(n))
             if self.path==prefix+'performance':

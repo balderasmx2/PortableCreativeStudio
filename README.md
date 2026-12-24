@@ -2,6 +2,14 @@
 
 Local shot development for video editors, built by Gilberto Balderas. Keep the performance while changing the world around it. Compare a generated take with the plate, restore the subject and audition a separate relight. Perplexity Portable Computer Local directs tool calls and records a recommendation. An editor makes the final decision.
 
+## Start with two clips
+
+Select **Start transfer**. Choose the original plate and the AI take. Use Browse to work in place from a mounted drive, or drop a file into each slot. Dropped files are copied to private local `runs/intake-*` folders and retained for reproducibility. Allow room for those copies and the ProRes renders. Remove a slot to change the selection. Remove intake copies manually only after you no longer need the source for the case.
+
+**Guided demo** walks through a saved review or builds a local matte example on first use. Home shows the latest completed comparison, including private footage when present. **Recent cases** reopens completed transfers. Posters come from local previews when available, with illustrations as fallbacks. The 13 tools remain accessible through the library.
+
+Use the timeline to jump to alerts. Orange marks regional measurements, red marks frame checks. Use the arrow keys to step and Space to play when focus is on the page. Click an aligned frame to compare native details if a matching Adaptive render exists. Drag the green task button into Perplexity Local and press Send. The panel reflects recorded tool activity. A recommendation leaves final approval with the editor.
+
 ## Local Performance Warp
 
 On Home choose **Local Performance Warp**. Select the plate and AI take from one folder. This workflow uses the same local MediaPipe interpreter described below. It requires no matte. For an A/B test run **Adaptive conform** first with the same pair. A matching frame map and verified Adaptive ProRes enable the comparison. If unavailable the table explicitly uses raw AI instead.

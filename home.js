@@ -15,7 +15,7 @@ const tools=[
  ['film','Optics','Film Look','Shape grain and vignette in Lens Lab. Compare texture before exporting.','SDR clip','Adjust texture','lens'],
  ['stop','Timing','Stop Motion','Hold poses on twos or threes while keeping selected gestures at full speed.','Progressive CFR clip','Set timing','stop']
 ]
-$('scene').innerHTML=artwork('hero',20)
+$('poster').innerHTML=artwork('hero',20)
 let active=false
 const modules=['lens','motion','stop']
 function button(parent,label,action){
@@ -40,7 +40,7 @@ for(const [i,[key,group,name,desc,need,label,target]] of tools.entries()){
    $('relightLink').textContent=select.value?label+' →':'Start from plate →'
   }
  }else link(actions,label+' →',target)
- if(key==='performance'){link(actions,'Performance lock','performance.html');link(actions,'Adaptive conform','performance.html?adaptive');link(actions,'Auto conform','performance.html?conform');link(actions,'Try demo','performance.html?demo')}else if(!['stage','world'].includes(key))button(actions,'Try demo',()=>launch(key,target,'demo')).setAttribute('aria-label','Try '+name+' demo')
+ if(key==='performance'){link(actions,'With matte','performance.html?lock')}else if(!['stage','world'].includes(key))button(actions,'Try demo',()=>launch(key,target,'demo')).setAttribute('aria-label','Try '+name+' demo')
  else card.querySelector('.input').append(key==='stage'?' · Sample loaded':' · Demo')
  $('grid').append(card)
 }
@@ -116,19 +116,63 @@ $('refresh').onclick=refresh
 window.addEventListener('focus',refresh)
 window.addEventListener('pageshow',refresh)
 
-fetch('performance-latest').then(r=>r.json()).then(({id})=>{
- if(!id)return
- $('quick').href='performance.html#'+id
- $('quick').textContent='▶ Last transfer'
- const v=document.createElement('video')
- v.muted=true;v.src=id+'/review.webm'
- v.onloadedmetadata=()=>{v.currentTime=Number.isFinite(v.duration)?v.duration*.48:0}
- v.onseeked=()=>{
-  const c=document.createElement('canvas');c.width=960;c.height=540
-  const ctx=c.getContext('2d')
-  const w=v.videoWidth/2,h=v.videoHeight/2;ctx.drawImage(v,0,0,w/2,h,0,0,480,540)
-  ctx.drawImage(v,w*1.5,h,w/2,h,480,0,480,540)
-  ctx.fillStyle='#91f1d2';ctx.fillRect(479,0,2,540)
-  $('scene').replaceChildren(c)
+const dialog=$('dialog'),recent=$('recent')
+$('close').onclick=()=>dialog.close()
+const cases=fetch('recent').then(r=>r.json()).catch(()=>[])
+$('historyBtn').onclick=async()=>{
+ $('dialogTitle').textContent='Recent transfers';recent.replaceChildren()
+ const list=await cases
+ if(!list.length)recent.textContent='No completed transfers yet. Run the guided demo to start.'
+ for(const item of list){
+  const a=link(recent,item.name,'performance.html#'+item.id)
+  a.append(document.createElement('span'))
+  a.lastChild.textContent=item.kind+' · '+(item.reviewed?'Reviewed':'Open')
+  a.title=item.id
+  a.prepend(document.createTextNode(item.id.slice(-4)+' · '))
  }
-}).catch(()=>{})
+ dialog.showModal()
+}
+$('tour').onclick=async()=>{
+ const list=await cases,example=list.find(x=>x.kind==='Local Warp')||list[0]
+ $('dialogTitle').textContent='Try a performance review'
+ recent.replaceChildren()
+ const body=document.createElement('p')
+ body.textContent=example?'Explore '+example.name+' using an existing local render. Try a wipe, jump to a flagged frame, then check the Perplexity panel.':'Build a 48-frame example locally. Compare the original, AI take and two matte treatments, then open the Perplexity panel.'
+ recent.append(body)
+ if(example)link(recent,'Walk through this case →','performance.html?guide#'+example.id)
+ link(recent,'Run the built-in matte example','performance.html?demo')
+ dialog.showModal()
+}
+function poster(key,src){
+ const node=document.querySelector('[data-tool="'+key+'"] .art')
+ const pic=new Image()
+ pic.onload=()=>node.insertBefore(pic,node.querySelector('span'))
+ pic.src=src
+}
+for(const key of ['stage','world','matte','day','relight','lens','stop'])poster(key,'poster/'+key)
+poster('smooth','poster/motion')
+cases.then(items=>{
+ if(!items.length)return
+ const pic=new Image(),c=$('scene').querySelector('canvas'),slider=$('scene').querySelector('input')
+ pic.onload=()=>{
+  const ctx=c.getContext('2d')
+  c.hidden=$('scrub').hidden=false
+  slider.oninput=()=>{
+   const width=c.clientWidth,height=c.clientHeight
+   if(!width||!height)return
+   const cover=Math.max(width/800,height/450)
+   const offset=(800*cover-width)/2
+   const split=(width*slider.value/100+offset)/cover
+   ctx.drawImage(pic,800,0,800,450,0,0,800,450)
+   if(split)ctx.drawImage(pic,0,0,split,450,0,0,split,450)
+   $('split').style.left=slider.value+'%'
+  }
+  new ResizeObserver(slider.oninput).observe(c)
+  slider.oninput()
+  $('caption').textContent=items[0].name+'  /  Drag to compare'
+  const thumb=document.createElement('canvas');thumb.width=800;thumb.height=450
+  thumb.getContext('2d').drawImage(pic,800,0,800,450,0,0,800,450)
+  poster('performance',thumb.toDataURL())
+ }
+ pic.src='poster/latest'
+})

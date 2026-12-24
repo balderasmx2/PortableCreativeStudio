@@ -76,6 +76,12 @@ def status(d):
             if (d/'inspected.json').is_file() and 'decision' not in data:
                 data['resume']=True
                 data['task']=f'Offline, run {cmd} resume once. Use only its compact table for this inspected case. A missing pair is unverified. Compare frame medians separately from single regional sites. Pick one of aligned, cropped or hold and record it with the exact choose syntax returned. Cite frame IDs and a manual check in English. No uploads, directory inspection, visual claims or approval. Stop on needs_review or first error.'
+        if 'decision' not in data and (d/'events.jsonl').is_file():
+            with (d/'events.jsonl').open() as f:
+                last=next(reversed(f.readlines()),'')
+            try:action=json.loads(last)['action']
+            except (ValueError,KeyError):action=''
+            data['activity']={'transfer-brief':'Brief received · Waiting for frame checks','transfer-inspect':'Frame inspection saved · Awaiting recommendation','transfer-resume':'Review resumed · Awaiting recommendation'}.get(action)
     return data
 
 
