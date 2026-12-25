@@ -1,6 +1,14 @@
 # Portable Creative Studio
 
-**Does the AI take still match the original performance?** Compare the two shots frame by frame, correct small shifts, and check the result before exporting ProRes. Built by video editor Gilberto Balderas.
+**Change the set. Keep the performance.** An AI take can put an actor in a new room and shift a glance by a few pixels. Portable Creative Studio gives editors the original take as a reference, a local review with Perplexity and a choice about what to change. Built by video editor Gilberto Balderas.
+
+| What you notice | What to open | What to check |
+| --- | --- | --- |
+| A blink or gesture drifts | **Performance Transfer** aligns timing and camera movement, then refines small local shifts. | Compare eyes, lips and fingers at the same frame with the loupe. |
+| Motion catches every few frames | **Motion Repair** flags repeated frames and offers optical flow repair. | Keep deliberate holds. Check rebuilt frames for ghosting. |
+| The image feels plastic | **Lens Lab** softens edges and adds grain. **Handheld** adds a repeatable camera move. | Compare texture, face detail and crop against the untreated shot. |
+
+Treat one-to-one performance transfer as an editorial goal. A geometric match cannot guarantee identical acting or establish consent, rights or union compliance.
 
 [Install on Linux](#try-it-on-linux) · [Try a sample](#try-a-sample) · [Explore the tools](#tools-and-outputs)
 
@@ -74,7 +82,7 @@ Keep the terminal open. The service prints a private loopback URL and opens Fire
 
 ## Start with Performance Transfer
 
-1. In the first card choose **Try demo** for a 48-frame illustrated example, or open **Performance Transfer** and choose a local folder. Assign the original plate, AI version and white-on-black subject matte. Check the proposed roles.
+1. Use **Guided demo** for a 48-frame illustrated example, or open **With matte** and choose a local folder. Assign the original plate, AI version and white-on-black subject matte. Check the proposed roles.
 2. Choose **Analyze & render both versions**. Studio measures the inputs and builds two silent outputs. Play the four-way preview, step frames or jump to a flagged event.
 3. Drag the green button into Perplexity Portable Computer Local and send. The agent chooses frames to inspect and recommends Locked, Protected or Hold based on recorded measurements. The recommendation returns to the page. Only the editor can release the result.
 4. Export the lossless RGB MOV, the separately relit H.264 MP4, the CSV map or the JSON report. Both versions are also available in the finishing source menu. Keep the source audio separately.
@@ -100,17 +108,18 @@ The private Cars walkthrough used separate supplied footage. Its recorded second
 
 | Desk | Input | Operations | Result |
 | --- | --- | --- | --- |
-| 3D blocking | Set dimensions, camera, marks | Plan camera travel, lens and stage coverage | Editable plan, camera notes, clean view |
-| Passage | Built-in plan | Compare two procedural worlds and measure subject contrast | Two looks, plate, guide matte, synchronized wipe |
+| Performance Transfer | Plate and AI take | Adaptive Conform and Local Performance Warp | Aligned and cropped ProRes, frame map and QC report |
+| Motion | Short clip, optional reference | Cadence analysis, optical flow, stabilization, handheld motion, camera transfer and conform | Render, frame map, evidence and review |
+| Lens Lab | SDR clip, optional mask in the desk | Control aperture, focus, grain, edge softness, vignette and shake under studio locks | Two previews and selected full-size MP4 with timing checks |
 | Compare & composite | Plate, one or two matched versions, optional matte | Frame pairing, protected composite, edge checks | Review proxy, measurements, silent MP4s with a matte |
 | Night lighting | Reviewed composite and original inputs | Subject tint, brightness and shadow protection | Silent SDR copies, frame measurements, separate decisions |
-| Lens Lab | SDR clip, optional mask in the desk | Control aperture, focus, grain, edge softness, vignette and shake under studio locks | Two previews and selected full-size MP4 with timing checks |
-| Motion | Short clip, optional reference | Cadence analysis, optical flow, stabilization, handheld motion, camera transfer and conform | Render, frame map, evidence and review |
+| 3D blocking | Set dimensions, camera, marks | Plan camera travel, lens and stage coverage | Editable plan, camera notes, clean view |
+| Passage | Built-in plan | Compare two procedural worlds and measure subject contrast | Two looks, plate, guide matte, synchronized wipe |
 | Stop Motion | Progressive constant-rate shot | Hold on twos, threes or mixed exposures, protect ranges and reset at cuts | Picture-only ProRes, exposure CSV and comparison |
 
 ## Finishing workflow
 
-Choose from 13 tasks. Choose **AI workflow** for Performance Transfer, 3D Blocking, World Remix, Matte Composite, Day to Night, Smart Relight and Camera Motion Transfer. Start with a camera plan, compare settings around the same performance, then review lighting and movement. These tools combine editor controls, local processing and Perplexity recommendations. You can also filter by Scene, Lighting, Motion, Optics or Timing. **Try demo** uses local examples. 3D Blocking opens with a sample plan and World Remix opens the Passage exercise directly. Day to Night starts with a masked composite. Smart Relight lists night passes with an existing baseline. Film Look prioritizes grain and vignette in Lens Lab. Motion Repair, Stabilizer, Handheld and Camera Motion Transfer open their respective modes in Motion. The source picker uses Zenity. Preview generation can take time. Drag a task from the selected desk to Local for its specific agent workflow. Lens Lab and Motion use the shared .venv. The hub, lighting engine and Stop Motion use system Python. Results live under runs/ or modules/TOOL/runs/. A finished export appears on refresh after its checks pass. Keep original audio for silent outputs. Confirm sync, color and edge quality before delivery.
+Choose from 13 tasks. The **AI workflow** filter includes Performance Transfer, Motion Repair, Lens Lab, Handheld, Camera Motion Transfer, Matte Composite, Day to Night, Smart Relight, 3D Blocking and World Remix. Start with the original and AI take. Check alignment and cadence before choosing a finish. These tools combine editor controls, local processing and Perplexity recommendations. You can also filter by Scene, Lighting, Motion, Optics or Timing. **Try demo** uses local examples. 3D Blocking opens with a sample plan and World Remix opens the Passage exercise directly. Day to Night starts with a masked composite. Smart Relight lists night passes with an existing baseline. Film Look prioritizes grain and vignette in Lens Lab. Motion Repair, Stabilizer, Handheld and Camera Motion Transfer open their respective modes in Motion. The source picker uses Zenity. Preview generation can take time. Drag a task from the selected desk to Local for its specific agent workflow. Lens Lab and Motion use the shared .venv. The hub, lighting engine and Stop Motion use system Python. Results live under runs/ or modules/TOOL/runs/. A finished export appears on refresh after its checks pass. Keep original audio for silent outputs. Confirm sync, color and edge quality before delivery.
 
 - Lens Lab starts with a manual focus ellipse unless the sample includes a matte. Compare finishes before native export. The optical effects are approximations, not calibrated lens simulation.
 - Motion can use the included CPU flow path. RIFE is optional and requires a separate compatible Practical-RIFE installation with weights, PyTorch and CUDA. Set RIFE_HOME to its trusted directory. Never load untrusted external code or weights. RIFE is not required for the built-in demo.

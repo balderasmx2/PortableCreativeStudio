@@ -1,17 +1,17 @@
 'use strict'
 const $=id=>document.getElementById(id)
 const tools=[
- ['performance','Scene','Performance Transfer','Align an AI take to the original performance. Refine local drift without a matte or lock a subject with one.','Plate + AI take · optional matte','Local Performance Warp','performance.html?warp'],
- ['stage','Scene','3D Blocking','Design cameras and cut a six-second storyboard with Perplexity on one 3D set.','Set dimensions or plan','Open stage','index.html'],
- ['world','Scene','World Remix','Ask Perplexity which of two worlds keeps the traveler easier to see.','Built-in traveler','Open Passage','passage.html'],
+ ['performance','Scene','Performance Transfer','Correct small shifts against the original. Check eyes, lips and hands under the loupe.','Plate + AI take · optional matte','Local Performance Warp','performance.html?warp'],
+ ['smooth','Motion','Motion Repair','Spot repeated frames that cause a hitch. Check for intentional holds before rebuilding motion.','Short clip','Inspect cadence','motion'],
+ ['lens','Optics','Lens Lab','Soften harsh edges and add fine grain. Compare the finish before adding handheld motion.','SDR clip','Open Lens Lab','lens'],
+ ['handheld','Motion','Handheld','Add subtle drift or documentary shake with a repeatable camera path.','Short clip','Shape movement','motion'],
+ ['steady','Motion','Stabilizer','Smooth unwanted camera bumps and check the crop at the edges.','Short clip','Stabilize','motion'],
+ ['transfer','Motion','Camera Motion Transfer','Apply movement from a reference shot to another clip.','Clip + motion reference','Match movement','motion'],
  ['matte','Scene','Matte Composite','Keep the original performance and check matte edges against a new background.','Plate + version + matte','Import layers','takes.html'],
  ['day','Lighting','Day to Night','Tint and darken the subject to match a night background.','Plate + night version + matte','Import shots','takes.html?day'],
  ['relight','Lighting','Smart Relight','Recover texture in deep shadows and compare three lighting treatments.','Night pass','Review night pass','night.html?relight'],
- ['transfer','Motion','Camera Motion Transfer','Apply movement from a reference shot to another clip.','Clip + motion reference','Match movement','motion'],
- ['smooth','Motion','Motion Repair','Find repeated frames and rebuild stutters with optical flow.','Short clip','Inspect cadence','motion'],
- ['steady','Motion','Stabilizer','Smooth unwanted camera bumps and check the crop at the edges.','Short clip','Stabilize','motion'],
- ['handheld','Motion','Handheld','Add subtle drift or documentary shake with a repeatable camera path.','Short clip','Shape movement','motion'],
- ['lens','Optics','Lens Lab','Set focus and aperture, soften edges and compare optical treatments.','SDR clip','Open Lens Lab','lens'],
+ ['stage','Scene','3D Blocking','Design cameras and cut a six-second storyboard with Perplexity on one 3D set.','Set dimensions or plan','Open stage','index.html'],
+ ['world','Scene','World Remix','Ask Perplexity which of two worlds keeps the traveler easier to see.','Built-in traveler','Open Passage','passage.html'],
  ['film','Optics','Film Look','Shape grain and vignette in Lens Lab. Compare texture before exporting.','SDR clip','Adjust texture','lens'],
  ['stop','Timing','Stop Motion','Hold poses on twos or threes while keeping selected gestures at full speed.','Progressive CFR clip','Set timing','stop']
 ]
@@ -44,7 +44,7 @@ for(const [i,[key,group,name,desc,need,label,target]] of tools.entries()){
  else card.querySelector('.input').append(key==='stage'?' · Sample loaded':' · Demo')
  $('grid').append(card)
 }
-const workflow=new Set(['performance','stage','world','matte','day','relight','transfer'])
+const workflow=new Set(['performance','smooth','lens','handheld','stage','world','matte','day','relight','transfer'])
 for(const group of ['All','AI workflow',...new Set(tools.map(t=>t[1]))]){
  const b=button($('filters'),group,()=>{
   for(const node of $('filters').children)node.setAttribute('aria-pressed',node===b)
